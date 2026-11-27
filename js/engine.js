@@ -212,6 +212,7 @@ function capacityCheck(truck, stops) {
   const meta = Object.fromEntries(truck.onboard.map((x) => [x.ref, { city: x.to, w: x.weight_lb, lf: x.linear_ft }]));
   for (const s of stops) if (s.kind === 'P') meta[s.id] = { city: s.dcity, w: s.w, lf: s.lf };
   for (const s of stops) {
+    if (s.kind === 'H') continue;
     if (s.kind === 'P') {
       w += s.w; lf += s.lf;
       if (w > truck.payload_lb || lf > truck.linear_ft) return 'capacity';
@@ -262,6 +263,7 @@ export function evaluatePlan(ctx, truck, stops) {
     legs.push({ from: at, to: s.city, miles: r.miles, loaded: weight > 0, crossing: r.crossing, via: r.via });
     const arrive = sim.t;
     if (arrive > s.close + 1e-6) return { ok: false, reason: 'timing', detail: `${s.kind === 'P' ? 'pickup' : 'delivery'} ${s.id} late by ${(arrive - s.close).toFixed(1)} h` };
+    if (s.kind === 'H') { s._arrive = arrive; s._depart = sim.t; s._waited = 0; at = s.city; continue; }
     const waited = sim.waitUntil(s.open, s.kind === 'P' ? 'Waiting for pickup appointment' : 'Waiting for delivery appointment');
     sim.work(s.dwell, s.kind === 'P' ? `Loading ${s.id}` : `Unloading ${s.id}`, ctx.loc[s.city].jur);
     detentionH += Math.max(0, s.dwell - cp.detention_free_h);
@@ -395,7 +397,15 @@ export function planTruck(ctx, truck, opts = {}) {
     if (r) reasons[l.id] = r; else { cands.push(l); reasons[l.id] = 'range'; }
   }
   const base = truck.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
-  const baseEval = evaluatePlan(ctx, truck, cloneStops(base));
+  // the current route: what the truck does if the dispatcher books nothing
+  const baseStops = cloneStops(base);
+  const home = truck.drivers[0].home;
+  if (home && truck._homeBy !== null) {
+    const lastCity = base.length ? base[base.length - 1].city : truck.location;
+    if (lastCity !== home) baseStops.push({ kind: 'H', id: 'HOME', city: home, open: 0, close: 1e9, dwell: 0, w: 0, lf: 0 });
+  }
+  const baseEval = evaluatePlan(ctx, truck, baseStops);
+  baseEval.stops = baseStops;
   const all = new Map();
   let frontier = [{ stops: base, ids: [] }];
   let evals = 0;
@@ -456,6 +466,10 @@ export function planTruck(ctx, truck, opts = {}) {
   const result = { truck, top, plans, reasons, funnel, screened: ctx.loads.length, feasiblePlans: plans.length, evals, baseEval };
   for (const pl of top) {
     pl.why = explain(ctx, truck, pl, top);
+    // compare with the current route
+    const addedRevenue = pl.ev.revenue - baseEval.revenue;
+    const gain = pl.ev.net - baseEval.net;
+    pl.vsBase = { addedRevenue, extraCost: addedRevenue - gain, gain };
     // add-ons tested on this plan: same loads + one more
     pl.addOns = plans.filter((q) => q.ids.length === pl.ids.length + 1 && pl.ids.every((id) => q.ids.includes(id)))
       .map((q) => {

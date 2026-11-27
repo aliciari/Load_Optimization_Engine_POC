@@ -81,16 +81,30 @@ function flagOf(t) {
   return '';
 }
 
-// one plain sentence about the truck
+// the truck, and its current route (what happens if nothing is booked)
+function currentRoute(r) {
+  const t = r.truck, b = r.baseEval, ctx = state.ctx;
+  const cities = [t.location, ...b.stops.map((x) => x.city)].filter((c, i, a) => i === 0 || c !== a[i - 1]);
+  if (cities.length === 1) {
+    const M = ctx.mk[t.location];
+    return { route: `Waits in ${short(t.location)} for the next load`, detail: `typically ~${Math.round(M.hours_to_next_load)} h in this market`, b };
+  }
+  const what = t.onboard.length ? `delivers ${t.onboard.map((o) => `${o.ref} (${num(o.weight_lb)} lb)`).join(', ')}${b.stops.some((x) => x.kind === 'H') ? ', then drives home empty' : ''}` : 'drives home empty';
+  return { route: cities.map(short).join(' → '), detail: `${what} · ${num(b.miles)} mi · ${b.days.toFixed(1)} days`, b };
+}
 function renderTruck() {
   const { ctx } = state;
   const r = state.res[state.truckId]; const t = r.truck; const d = t.drivers[0];
   const lf = t.onboard.reduce((s, x) => s + x.linear_ft, 0), w = t.onboard.reduce((s, x) => s + x.weight_lb, 0);
-  const load = t.onboard.length ? `carrying ${num(w)} lb to ${esc(cityJ(t.onboard[0].to))} (due ${fmtT(t.onboard[0]._dc)}), ${t.linear_ft - lf} ft of space free` : `empty ${esc(t.trailer)}`;
+  const load = t.onboard.length ? `carrying ${num(w)} lb, ${t.linear_ft - lf} ft of trailer free` : `empty ${esc(t.trailer)}`;
   const home = d.home_by ? ` Driver must be home in ${esc(short(d.home))} by <b>${fmtD((Date.parse(d.home_by) - ctx.now) / 3600e3)}</b>.` : '';
-  const hrs = `${t.team ? 'Team' : esc(d.name)} · ${d.hos.drive_left_h} h driving today · ${d.hos.cycle_left_h} h left this week`;
+  const cr = currentRoute(r);
   $('#truckHeader').innerHTML = `<div class="th-main"><span class="big">${t.id}</span> is in <b>${esc(cityJ(t.location))}</b>, ${load}.${home}</div>
-    <div class="th-sub muted">${hrs} · checked ${r.screened} loads, found ${r.feasiblePlans} legal plans — <b>best ${r.top.length} below</b></div>`;
+    <div class="current">
+      <div><div class="p-label">Current route — if you book nothing</div><div class="cr-route">${esc(cr.route)}</div><div class="muted">${esc(cr.detail)}</div></div>
+      <div class="cr-money"><div><span class="muted">Revenue</span><b>${money(cr.b.revenue)}</b></div><div><span class="muted">Costs</span><b>−${money(cr.b.revenue - cr.b.net)}</b></div><div><span class="muted">Profit</span><b class="${cr.b.net < 0 ? 'neg' : ''}">${money(cr.b.net)}</b></div></div>
+    </div>
+    <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · checked ${r.screened} loads → ${r.top.length} options below, each <b>adding loads to the current route</b></div>`;
   renderPlans(r); renderDetail(r);
 }
 
@@ -137,18 +151,23 @@ function renderPlans(r) {
   if (!r.top.length) { $('#plans').innerHTML = '<div class="card">No legal plan for this truck with the current data.</div>'; return; }
   const booked = state.saved.bookedPlans[r.truck.id];
   $('#plans').innerHTML = r.top.map((pl, i) => {
-    const ev = pl.ev, ctx = state.ctx;
+    const ev = pl.ev, ctx = state.ctx, v = pl.vsBase;
     const loads = pl.ids.map((id) => ctx.loadById[id]).sort((a, b) => a._po - b._po);
-    const rows = loads.map((l) => `<li><span>${loadLine(l)}</span><span class="when">${fmtT(l._po)}</span><span class="amt">${l.status === 'forecast' ? '<span class="tag warn">not posted</span>' : money(l.rate_usd)}</span></li>`).join('');
+    const rows = loads.map((l) => `<li><span>${loadLine(l)}</span><span class="when">${fmtT(l._po)}</span><span class="amt">${l.status === 'forecast' ? `<span class="tag warn" title="Not posted yet. Expected ${money(l.rate_usd)}; counted at ${Math.round(l.forecast.confidence * 100)}% confidence">~${money(l.rate_usd)}</span>` : money(l.rate_usd)}</span></li>`).join('');
     const why = (pl.why.split(' — ')[1] || '').replace(/\.$/, '').split(', ').slice(0, 2).join(', ');
     const tag = ev.home ? (ev.home.met ? '<span class="tag good">home on time</span>' : '<span class="tag bad">misses home time</span>') : '';
     const isBooked = booked && booked.key === pl.key;
     return `<div class="plan ${i === state.planIdx ? 'sel' : ''}" data-i="${i}">
-      <div class="p-top"><span class="p-rank">${i === 0 ? 'Best' : '#' + (i + 1)}</span>${tag}</div>
+      <div class="p-top"><span class="p-rank">${i === 0 ? 'Best option' : 'Option ' + (i + 1)}</span>${tag}</div>
       <div class="p-name">${esc(planName(pl))}</div>
-      <div class="p-num"><span class="perday ${ev.score < 0 ? 'neg' : ''}">${money(ev.score)}</span><span class="muted">/day · ${money(ev.net)} over ${ev.days.toFixed(1)} days</span></div>
-      <div class="p-label">You book</div>
+      <div class="p-label">Loads added to the current route</div>
       <ul class="p-loads">${rows}</ul>
+      <table class="p-money">
+        <tr><td>Added loads pay${ev.forecastPart ? ' (expected)' : ''}</td><td>+${money(v.addedRevenue)}</td></tr>
+        ${v.extraCost >= 0 ? `<tr><td>Extra cost to haul them <span class="muted">(fuel, driver, time…)</span></td><td>−${money(v.extraCost)}</td></tr>` : `<tr><td>Costs less to run than the current route</td><td>+${money(-v.extraCost)}</td></tr>`}
+        <tr class="gain ${v.gain < 0 ? 'neg' : ''}"><td>Better than the current route by</td><td>${v.gain >= 0 ? '+' : ''}${money(v.gain)}</td></tr>
+      </table>
+      <div class="p-trip">Whole trip: <b>${money(ev.net)}</b> profit over ${ev.days.toFixed(1)} days = <b>${money(ev.score)}/day</b> <span class="muted">(ranking)</span></div>
       <div class="p-why">${esc(why.charAt(0).toUpperCase() + why.slice(1))}</div>
       <div class="actions">${isBooked ? '<span class="tag booked">Booked ✓</span>' : `<button class="btn primary" data-act="book" data-i="${i}">${bookLabel(loads)}</button>`}
         <button class="btn link" data-act="view" data-i="${i}">${i === state.planIdx ? 'Showing below ↓' : 'See details'}</button></div>
@@ -213,9 +232,9 @@ function tabRoute(r, pl) {
     if (leg && leg.miles > 0) html += `<div class="leg">${leg.loaded ? 'Drive loaded' : 'Drive empty'} ${num(leg.miles)} mi${leg.crossing ? ` · <b style="color:var(--border)">cross border at ${esc(ctx.crossings[leg.crossing].name.split(' / ')[0])}</b>` : ''}</div>`;
     n++;
     const l = ctx.loadById[s.id];
-    const what = s.onboard ? 'Deliver freight already on board' : `${s.kind === 'P' ? 'Pick up' : 'Deliver'} ${s.id}${s.partial ? ' (partial)' : ''}`;
+    const what = s.kind === 'H' ? 'Driver home' : s.onboard ? 'Deliver freight already on board (current route)' : `<b class="added">${s.kind === 'P' ? 'Pick up' : 'Deliver'} ${s.id}</b> — added load${s.partial ? ' (partial)' : ''}`;
     const wait = s._waited > 0.5 ? ` · waits ${s._waited.toFixed(0)} h` : '';
-    html += `<li><span class="n ${s.kind === 'D' ? 'd' : ''}">${n}</span><div><b>${esc(cityJ(s.city))}</b><div class="s">${what}${!s.onboard && s.kind === 'P' && l.status === 'forecast' ? ' — <b style="color:var(--warn)">not posted yet</b>' : ''}</div></div>
+    html += `<li><span class="n ${s.kind === 'D' || s.kind === 'H' ? 'd' : ''}">${n}</span><div><b>${esc(cityJ(s.city))}</b><div class="s">${what}${!s.onboard && s.kind === 'P' && l.status === 'forecast' ? ' — <b style="color:var(--warn)">not posted yet</b>' : ''}</div></div>
       <div class="t">${fmtT(s._arrive)}${wait}</div></li>`;
   });
   return html + '</ul>';
@@ -237,7 +256,12 @@ function tabMoney(r, pl) {
     `<tr class="total"><td>Net profit</td><td></td><td class="v">${money(ev.net)}</td></tr>`].join('');
   const full = ev.costs.filter((c) => c.v > 0.5).map((c) => `<tr><td>${esc(c.label)}</td><td class="v">−${money(c.v)}</td></tr>`).join('')
     + ev.iftaBy.map((x) => `<tr class="sub"><td>IFTA ${x.j}: ${num(x.miles)} mi</td><td class="v">${money(x.tax + x.wd)}</td></tr>`).join('');
-  return `<div class="math"><p class="lead">The loads pay <b>$${(ev.revenue / ev.miles).toFixed(2)}/mi</b>. After every cost, the carrier keeps <b>$${(ev.net / ev.miles).toFixed(2)}/mi</b>.</p>
+  const v = pl.vsBase;
+  const cmp = `<table class="cmp"><tr><th></th><th>Current route</th><th>This option</th><th>Difference</th></tr>
+    <tr><td>Revenue</td><td>${money(r.baseEval.revenue)}</td><td>${money(ev.revenue)}</td><td>+${money(v.addedRevenue)}</td></tr>
+    <tr><td>All costs</td><td>−${money(r.baseEval.revenue - r.baseEval.net)}</td><td>−${money(ev.revenue - ev.net)}</td><td>−${money(v.extraCost)}</td></tr>
+    <tr class="total"><td>Profit</td><td>${money(r.baseEval.net)}</td><td>${money(ev.net)}</td><td>${v.gain >= 0 ? '+' : ''}${money(v.gain)}</td></tr></table>`;
+  return `<div class="math"><p class="lead"><b>Compared with the current route</b></p>${cmp}<p class="lead" style="margin-top:16px"><b>This option, cost by cost.</b> The loads pay <b>$${(ev.revenue / ev.miles).toFixed(2)}/mi</b>. After every cost, the carrier keeps <b>$${(ev.net / ev.miles).toFixed(2)}/mi</b>.</p>
     <table>${rows}</table><details><summary>Every cost line</summary><table>${full}</table></details></div>`;
 }
 
@@ -305,6 +329,13 @@ function drawMap(r, pl) {
       .bindTooltip(`${t.id} · ${short(t.location)}`, { direction: 'top' }).addTo(layer);
   }
   const pts = [P(r.truck.location)];
+  // current route (book nothing): faint grey underneath
+  for (const leg of r.baseEval.legs || []) {
+    if (leg.from === leg.to) continue;
+    const path = [P(leg.from), ...leg.via, P(leg.to)];
+    L.polyline(path, { color: '#9ca3af', weight: 7, opacity: 0.35 }).bindTooltip('Current route (book nothing)').addTo(layer);
+    pts.push(...path);
+  }
   if (pl) {
     for (const leg of pl.ev.legs) {
       if (leg.from === leg.to) continue;
@@ -319,7 +350,7 @@ function drawMap(r, pl) {
     });
   }
   map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 7 });
-  $('#mapLegend').innerHTML = '<span><i style="background:#0b7285"></i>loaded</span><span><i style="background:repeating-linear-gradient(90deg,#94a3b8 0 5px,transparent 5px 9px)"></i>empty</span><span><i style="background:#db2777;height:8px;width:8px;border-radius:50%"></i>border</span>';
+  $('#mapLegend').innerHTML = '<span><i style="background:#9ca3af;opacity:.5;height:6px"></i>current route</span><span><i style="background:#0b7285"></i>loaded</span><span><i style="background:repeating-linear-gradient(90deg,#94a3b8 0 5px,transparent 5px 9px)"></i>empty</span><span><i style="background:#db2777;height:8px;width:8px;border-radius:50%"></i>border</span>';
   setTimeout(() => map.invalidateSize(), 50);
 }
 

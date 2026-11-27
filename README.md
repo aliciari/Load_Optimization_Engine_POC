@@ -16,6 +16,14 @@ All data is **simulated**, but built to behave like the real feeds. Swap any JSO
 
 The screen is built around one question: **which of these three plans do I book for this truck?**
 
+Every option is shown against the truck's **current route**, meaning what it does if you book nothing. That is either delivering the freight already on board and going home empty, or waiting where it is for the next load. Each option card reads:
+
+- **Loads added to the current route.** Each load with its pickup time and pay.
+- **Added loads pay.** The revenue from those loads.
+- **Extra cost to haul them.** Fuel, driver, time and so on, compared with the current route.
+- **Better than the current route by.** The difference in profit.
+- **Whole trip.** Total profit and profit per truck-day, which is what the ranking uses so that short and long plans can be compared fairly.
+
 | Area | What it shows |
 |---|---|
 | Fleet (left) | Each truck, where it is, its best $/day, and one flag (team, Canadian, low hours, no passport, booked) |
