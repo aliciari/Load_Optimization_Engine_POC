@@ -1,0 +1,643 @@
+{
+ "carrier": {
+  "name": "Northway Freight Lines (fictional)",
+  "divisions": {
+   "US": {
+    "name": "Northway Freight Lines Inc.",
+    "domicile": "US",
+    "usdot": "3XXXXXX",
+    "factoring": {
+     "enabled": true,
+     "fee_pct": 2.5,
+     "type": "non-recourse"
+    },
+    "ace_carrier_code": true,
+    "cbsa_carrier_code": true,
+    "bonded": true
+   },
+   "CA": {
+    "name": "Northway Freight Lines Canada Ltd. (Moncton, NB)",
+    "domicile": "CA",
+    "factoring": {
+     "enabled": false,
+     "cost_of_capital_apr": 9.0
+    },
+    "ace_carrier_code": true,
+    "cbsa_carrier_code": true,
+    "bonded": true
+   }
+  },
+  "cost_profile": {
+   "driver_pay_usd_mi": {
+    "solo": 0.62,
+    "team": 0.82,
+    "ca_solo": 0.56
+   },
+   "stop_pay_usd": 40,
+   "border_crossing_pay_usd": 50,
+   "detention_pay_usd_h": 25,
+   "detention_free_h": 2,
+   "layover_pay_usd_day": 125,
+   "maintenance_tires_usd_mi": 0.2,
+   "breakdown_reserve_usd_mi": 0.05,
+   "truck_time_usd_day": {
+    "van": 265,
+    "reefer": 300,
+    "flatbed": 280
+   },
+   "mpg": {
+    "van": [
+     7.4,
+     6.2
+    ],
+    "reefer": [
+     7.0,
+     5.9
+    ],
+    "flatbed": [
+     7.3,
+     6.0
+    ]
+   },
+   "reefer_unit_gal_h": 0.8,
+   "customs_filing_usd": 35,
+   "home_time_miss_penalty_usd": 450,
+   "fuel_strategy": "buy at the cheapest ex-tax jurisdiction on the route (fuel optimizer); IFTA tax is still owed by miles in each jurisdiction"
+  }
+ },
+ "trucks": [
+  {
+   "id": "T-101",
+   "unit": "Freightliner Cascadia #101",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "JAX",
+   "heading": "Home to Tacoma, WA",
+   "status": "Empty \u2014 just delivered in Jacksonville",
+   "team": false,
+   "drivers": [
+    {
+     "name": "R. Alvarez",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 68,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       0.3,
+       0.2,
+       0.2,
+       0.2,
+       0.3,
+       0.3,
+       0.3,
+       0.2
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "TAC",
+     "home_by": "2026-12-07T18:00:00-05:00"
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Hero: Florida to Washington. Paid run via Atlanta + short border load vs. Dallas detour vs. waiting a day in Atlanta.",
+   "telematics": {
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:53:00-05:00",
+    "fuel_level_pct": 90,
+    "odometer_mi": 186482
+   }
+  },
+  {
+   "id": "T-102",
+   "unit": "Volvo VNL #102",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "CHI",
+   "heading": "Toronto, ON",
+   "status": "Partial on board \u2014 22,000 lb / 24 ft to Mississauga",
+   "team": false,
+   "drivers": [
+    {
+     "name": "M. Okafor",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 44,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       3.5,
+       2.4,
+       2.9,
+       3.8,
+       2.3,
+       2.9,
+       4.2,
+       3.9
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [
+    {
+     "ref": "ON-5521",
+     "to": "YYZ",
+     "weight_lb": 22000,
+     "linear_ft": 24,
+     "deliver_open": "2026-12-01T08:00:00-05:00",
+     "deliver_close": "2026-12-01T16:00:00-05:00",
+     "revenue_usd": 1180,
+     "dwell_h": 1.0,
+     "note": "Booked partial; revenue earned on delivery"
+    }
+   ],
+   "demo_story": "Spare capacity: partials that fit by weight, length AND unloading order (last on, first off).",
+   "telematics": {
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:52:00-05:00",
+    "fuel_level_pct": 68,
+    "odometer_mi": 589828
+   }
+  },
+  {
+   "id": "T-103",
+   "unit": "Kenworth T680 #103",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "CA",
+   "location": "YQM",
+   "heading": "Boston, MA",
+   "status": "Loaded \u2014 40,000 lb paper to Chelsea, MA",
+   "team": false,
+   "drivers": [
+    {
+     "name": "J. LeBlanc",
+     "hos": {
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 52,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
+      "onduty_by_day_h": [
+       2.0,
+       2.8,
+       3.2,
+       1.6,
+       3.2,
+       3.0,
+       2.3
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "YQM",
+     "home_by": null
+    }
+   ],
+   "onboard": [
+    {
+     "ref": "NB-2290",
+     "to": "BOS",
+     "weight_lb": 40000,
+     "linear_ft": 50,
+     "deliver_open": "2026-11-30T19:00:00-05:00",
+     "deliver_close": "2026-12-01T10:00:00-05:00",
+     "revenue_usd": 1690,
+     "dwell_h": 1.5,
+     "note": "Booked; revenue earned on delivery"
+    }
+   ],
+   "demo_story": "Canadian-domiciled truck in the US: cabotage blocks US domestic reloads; Canadian HOS while in Canada.",
+   "telematics": {
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:57:00-05:00",
+    "fuel_level_pct": 44,
+    "odometer_mi": 257699
+   }
+  },
+  {
+   "id": "T-104",
+   "unit": "Freightliner Cascadia #104",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "BUF",
+   "heading": "Open",
+   "status": "Empty \u2014 Buffalo yard",
+   "team": false,
+   "drivers": [
+    {
+     "name": "D. Kowalski",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 61,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       0.8,
+       1.6,
+       1.0,
+       0.8,
+       0.8,
+       1.5,
+       1.2,
+       1.4
+      ]
+     },
+     "credentials": {
+      "passport": false,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Driver has no passport or FAST card: every Canada load fails the border check.",
+   "telematics": {
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:52:00-05:00",
+    "fuel_level_pct": 83,
+    "odometer_mi": 232535
+   }
+  },
+  {
+   "id": "T-105",
+   "unit": "International LT #105",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "MEM",
+   "heading": "Open",
+   "status": "Empty \u2014 70-hour cycle almost used",
+   "team": false,
+   "drivers": [
+    {
+     "name": "S. Patel",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 6.5,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       1.5,
+       2.6,
+       11.7,
+       7.7,
+       8.9,
+       10.8,
+       9.3,
+       11.0
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Low on the 70-hour cycle: a 34-hour restart is part of every plan; short loads compete with long ones.",
+   "telematics": {
+    "provider": "Motive",
+    "last_ping": "2026-11-30T06:52:00-05:00",
+    "fuel_level_pct": 41,
+    "odometer_mi": 591957
+   }
+  },
+  {
+   "id": "T-106",
+   "unit": "Peterbilt 579 #106",
+   "equipment": "reefer",
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "FAT",
+   "heading": "Open",
+   "status": "Empty reefer \u2014 Fresno",
+   "team": false,
+   "drivers": [
+    {
+     "name": "L. Nguyen",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 50,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       3.2,
+       3.5,
+       1.9,
+       2.4,
+       2.5,
+       2.0,
+       2.4,
+       2.1
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Reefer: different load pool, reefer-unit fuel burn, California diesel prices.",
+   "telematics": {
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:49:00-05:00",
+    "fuel_level_pct": 57,
+    "odometer_mi": 395424
+   }
+  },
+  {
+   "id": "T-107",
+   "unit": "Kenworth W990 #107",
+   "equipment": "flatbed",
+   "trailer": "48' flatbed",
+   "payload_lb": 48000,
+   "linear_ft": 48,
+   "division": "US",
+   "location": "HOU",
+   "heading": "Open",
+   "status": "Empty flatbed \u2014 Houston",
+   "team": false,
+   "drivers": [
+    {
+     "name": "B. Thompson",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 55,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       1.6,
+       2.1,
+       1.7,
+       1.7,
+       1.5,
+       1.6,
+       2.6,
+       2.2
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Flatbed: weight is the binding limit (48,000 lb payload); overweight loads need permits.",
+   "telematics": {
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:54:00-05:00",
+    "fuel_level_pct": 66,
+    "odometer_mi": 479904
+   }
+  },
+  {
+   "id": "T-108",
+   "unit": "Volvo VNL #108 (team)",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "HAR",
+   "heading": "Open",
+   "status": "Empty \u2014 team drivers, Harrisburg",
+   "team": true,
+   "drivers": [
+    {
+     "name": "A. Moreau",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 62,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       1.1,
+       0.7,
+       1.2,
+       0.7,
+       0.9,
+       1.4,
+       1.1,
+       1.0
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    },
+    {
+     "name": "K. Moreau",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 64,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       0.9,
+       1.0,
+       1.0,
+       0.6,
+       0.5,
+       0.7,
+       0.7,
+       0.6
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Team: hours of service rarely bind, so long coast-to-coast runs win.",
+   "telematics": {
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:53:00-05:00",
+    "fuel_level_pct": 46,
+    "odometer_mi": 324396
+   }
+  },
+  {
+   "id": "T-109",
+   "unit": "Freightliner Cascadia #109",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "DFW",
+   "heading": "Open",
+   "status": "Empty \u2014 Dallas",
+   "team": false,
+   "drivers": [
+    {
+     "name": "C. Ramirez",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 48,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       3.4,
+       3.3,
+       2.2,
+       2.9,
+       2.3,
+       3.4,
+       2.5,
+       2.1
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Domestic baseline. Competes with T-101's Dallas detour for the same freight.",
+   "telematics": {
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:57:00-05:00",
+    "fuel_level_pct": 73,
+    "odometer_mi": 536942
+   }
+  },
+  {
+   "id": "T-110",
+   "unit": "Mack Anthem #110",
+   "equipment": "van",
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "linear_ft": 53,
+   "division": "US",
+   "location": "CMH",
+   "heading": "Atlanta, GA",
+   "status": "Loaded \u2014 42,000 lb to Forest Park, GA",
+   "team": false,
+   "drivers": [
+    {
+     "name": "E. Brooks",
+     "hos": {
+      "drive_left_h": 11,
+      "window_left_h": 14,
+      "cycle_left_h": 40,
+      "drive_since_break_h": 0,
+      "ruleset_now": "US",
+      "onduty_by_day_h": [
+       2.9,
+       3.9,
+       3.0,
+       3.9,
+       4.9,
+       3.4,
+       2.9,
+       5.2
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": false,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": null,
+     "home_by": null
+    }
+   ],
+   "onboard": [
+    {
+     "ref": "OH-7781",
+     "to": "ATL",
+     "weight_lb": 42000,
+     "linear_ft": 52,
+     "deliver_open": "2026-12-01T07:00:00-05:00",
+     "deliver_close": "2026-12-01T13:00:00-05:00",
+     "revenue_usd": 1520,
+     "dwell_h": 1.5,
+     "note": "Booked; revenue earned on delivery"
+    }
+   ],
+   "demo_story": "Reloads in Atlanta on Tuesday \u2014 competes with T-101 for the Tuesday Atlanta freight.",
+   "telematics": {
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:54:00-05:00",
+    "fuel_level_pct": 60,
+    "odometer_mi": 353798
+   }
+  }
+ ]
+}

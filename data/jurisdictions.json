@@ -1,0 +1,486 @@
+{
+ "AL": {
+  "country": "US",
+  "diesel_usd_gal": 3.52,
+  "ifta_tax_usd_gal": 0.32,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "AZ": {
+  "country": "US",
+  "diesel_usd_gal": 4.02,
+  "ifta_tax_usd_gal": 0.26,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "AR": {
+  "country": "US",
+  "diesel_usd_gal": 3.42,
+  "ifta_tax_usd_gal": 0.285,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "CA": {
+  "country": "US",
+  "diesel_usd_gal": 5.62,
+  "ifta_tax_usd_gal": 0.98,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "CO": {
+  "country": "US",
+  "diesel_usd_gal": 3.72,
+  "ifta_tax_usd_gal": 0.335,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "CT": {
+  "country": "US",
+  "diesel_usd_gal": 4.32,
+  "ifta_tax_usd_gal": 0.49,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "DE": {
+  "country": "US",
+  "diesel_usd_gal": 3.92,
+  "ifta_tax_usd_gal": 0.22,
+  "toll_usd_mi": 0.05,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "FL": {
+  "country": "US",
+  "diesel_usd_gal": 3.76,
+  "ifta_tax_usd_gal": 0.38,
+  "toll_usd_mi": 0.05,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "GA": {
+  "country": "US",
+  "diesel_usd_gal": 3.61,
+  "ifta_tax_usd_gal": 0.365,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "ID": {
+  "country": "US",
+  "diesel_usd_gal": 3.92,
+  "ifta_tax_usd_gal": 0.32,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "IL": {
+  "country": "US",
+  "diesel_usd_gal": 4.06,
+  "ifta_tax_usd_gal": 0.67,
+  "toll_usd_mi": 0.07,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "IN": {
+  "country": "US",
+  "diesel_usd_gal": 3.92,
+  "ifta_tax_usd_gal": 0.61,
+  "toll_usd_mi": 0.09,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "IA": {
+  "country": "US",
+  "diesel_usd_gal": 3.52,
+  "ifta_tax_usd_gal": 0.325,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "KS": {
+  "country": "US",
+  "diesel_usd_gal": 3.46,
+  "ifta_tax_usd_gal": 0.26,
+  "toll_usd_mi": 0.05,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "KY": {
+  "country": "US",
+  "diesel_usd_gal": 3.66,
+  "ifta_tax_usd_gal": 0.28,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0.0285,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "LA": {
+  "country": "US",
+  "diesel_usd_gal": 3.41,
+  "ifta_tax_usd_gal": 0.2,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "ME": {
+  "country": "US",
+  "diesel_usd_gal": 4.21,
+  "ifta_tax_usd_gal": 0.312,
+  "toll_usd_mi": 0.04,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "MD": {
+  "country": "US",
+  "diesel_usd_gal": 3.96,
+  "ifta_tax_usd_gal": 0.43,
+  "toll_usd_mi": 0.03,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "MA": {
+  "country": "US",
+  "diesel_usd_gal": 4.26,
+  "ifta_tax_usd_gal": 0.26,
+  "toll_usd_mi": 0.06,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "MI": {
+  "country": "US",
+  "diesel_usd_gal": 3.86,
+  "ifta_tax_usd_gal": 0.48,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "MN": {
+  "country": "US",
+  "diesel_usd_gal": 3.71,
+  "ifta_tax_usd_gal": 0.3,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "MS": {
+  "country": "US",
+  "diesel_usd_gal": 3.36,
+  "ifta_tax_usd_gal": 0.18,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "MO": {
+  "country": "US",
+  "diesel_usd_gal": 3.36,
+  "ifta_tax_usd_gal": 0.27,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "MT": {
+  "country": "US",
+  "diesel_usd_gal": 3.71,
+  "ifta_tax_usd_gal": 0.2975,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "NE": {
+  "country": "US",
+  "diesel_usd_gal": 3.56,
+  "ifta_tax_usd_gal": 0.3,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "NV": {
+  "country": "US",
+  "diesel_usd_gal": 4.31,
+  "ifta_tax_usd_gal": 0.27,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "NH": {
+  "country": "US",
+  "diesel_usd_gal": 4.06,
+  "ifta_tax_usd_gal": 0.222,
+  "toll_usd_mi": 0.03,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "NJ": {
+  "country": "US",
+  "diesel_usd_gal": 4.11,
+  "ifta_tax_usd_gal": 0.53,
+  "toll_usd_mi": 0.22,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "NM": {
+  "country": "US",
+  "diesel_usd_gal": 3.56,
+  "ifta_tax_usd_gal": 0.21,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0.0438,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "NY": {
+  "country": "US",
+  "diesel_usd_gal": 4.36,
+  "ifta_tax_usd_gal": 0.43,
+  "toll_usd_mi": 0.09,
+  "weight_distance_usd_mi": 0.0626,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "NC": {
+  "country": "US",
+  "diesel_usd_gal": 3.71,
+  "ifta_tax_usd_gal": 0.405,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "ND": {
+  "country": "US",
+  "diesel_usd_gal": 3.66,
+  "ifta_tax_usd_gal": 0.23,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "OH": {
+  "country": "US",
+  "diesel_usd_gal": 3.81,
+  "ifta_tax_usd_gal": 0.47,
+  "toll_usd_mi": 0.07,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "OK": {
+  "country": "US",
+  "diesel_usd_gal": 3.31,
+  "ifta_tax_usd_gal": 0.19,
+  "toll_usd_mi": 0.08,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "OR": {
+  "country": "US",
+  "diesel_usd_gal": 4.56,
+  "ifta_tax_usd_gal": 0.0,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0.212,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "PA": {
+  "country": "US",
+  "diesel_usd_gal": 4.26,
+  "ifta_tax_usd_gal": 0.785,
+  "toll_usd_mi": 0.16,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "RI": {
+  "country": "US",
+  "diesel_usd_gal": 4.21,
+  "ifta_tax_usd_gal": 0.4,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "SC": {
+  "country": "US",
+  "diesel_usd_gal": 3.56,
+  "ifta_tax_usd_gal": 0.28,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "SD": {
+  "country": "US",
+  "diesel_usd_gal": 3.61,
+  "ifta_tax_usd_gal": 0.3,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "TN": {
+  "country": "US",
+  "diesel_usd_gal": 3.51,
+  "ifta_tax_usd_gal": 0.27,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "TX": {
+  "country": "US",
+  "diesel_usd_gal": 3.31,
+  "ifta_tax_usd_gal": 0.2,
+  "toll_usd_mi": 0.02,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "UT": {
+  "country": "US",
+  "diesel_usd_gal": 3.86,
+  "ifta_tax_usd_gal": 0.37,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "VT": {
+  "country": "US",
+  "diesel_usd_gal": 4.21,
+  "ifta_tax_usd_gal": 0.32,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "VA": {
+  "country": "US",
+  "diesel_usd_gal": 3.81,
+  "ifta_tax_usd_gal": 0.4,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "WA": {
+  "country": "US",
+  "diesel_usd_gal": 4.81,
+  "ifta_tax_usd_gal": 0.494,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "WV": {
+  "country": "US",
+  "diesel_usd_gal": 3.91,
+  "ifta_tax_usd_gal": 0.357,
+  "toll_usd_mi": 0.03,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "WI": {
+  "country": "US",
+  "diesel_usd_gal": 3.71,
+  "ifta_tax_usd_gal": 0.329,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "WY": {
+  "country": "US",
+  "diesel_usd_gal": 3.56,
+  "ifta_tax_usd_gal": 0.24,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "EIA-style retail survey (simulated)"
+ },
+ "BC": {
+  "country": "CA",
+  "diesel_cad_l": 1.79,
+  "ifta_tax_cad_l": 0.21,
+  "diesel_usd_gal": 4.879,
+  "ifta_tax_usd_gal": 0.572,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "AB": {
+  "country": "CA",
+  "diesel_cad_l": 1.53,
+  "ifta_tax_cad_l": 0.13,
+  "diesel_usd_gal": 4.17,
+  "ifta_tax_usd_gal": 0.354,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "SK": {
+  "country": "CA",
+  "diesel_cad_l": 1.58,
+  "ifta_tax_cad_l": 0.15,
+  "diesel_usd_gal": 4.306,
+  "ifta_tax_usd_gal": 0.409,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "MB": {
+  "country": "CA",
+  "diesel_cad_l": 1.56,
+  "ifta_tax_cad_l": 0.14,
+  "diesel_usd_gal": 4.252,
+  "ifta_tax_usd_gal": 0.382,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "ON": {
+  "country": "CA",
+  "diesel_cad_l": 1.63,
+  "ifta_tax_cad_l": 0.143,
+  "diesel_usd_gal": 4.443,
+  "ifta_tax_usd_gal": 0.39,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "QC": {
+  "country": "CA",
+  "diesel_cad_l": 1.76,
+  "ifta_tax_cad_l": 0.202,
+  "diesel_usd_gal": 4.797,
+  "ifta_tax_usd_gal": 0.551,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "NB": {
+  "country": "CA",
+  "diesel_cad_l": 1.69,
+  "ifta_tax_cad_l": 0.155,
+  "diesel_usd_gal": 4.606,
+  "ifta_tax_usd_gal": 0.422,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "NS": {
+  "country": "CA",
+  "diesel_cad_l": 1.67,
+  "ifta_tax_cad_l": 0.154,
+  "diesel_usd_gal": 4.552,
+  "ifta_tax_usd_gal": 0.42,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "PE": {
+  "country": "CA",
+  "diesel_cad_l": 1.7,
+  "ifta_tax_cad_l": 0.202,
+  "diesel_usd_gal": 4.633,
+  "ifta_tax_usd_gal": 0.551,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ },
+ "NL": {
+  "country": "CA",
+  "diesel_cad_l": 1.78,
+  "ifta_tax_cad_l": 0.165,
+  "diesel_usd_gal": 4.851,
+  "ifta_tax_usd_gal": 0.45,
+  "toll_usd_mi": 0,
+  "weight_distance_usd_mi": 0,
+  "price_source": "NRCan-style retail survey (simulated)"
+ }
+}

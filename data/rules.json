@@ -1,0 +1,54 @@
+{
+ "hos": {
+  "US": {
+   "drive_h": 11,
+   "window_h": 14,
+   "break_after_drive_h": 8,
+   "break_h": 0.5,
+   "daily_off_h": 10,
+   "cycle_h": 70,
+   "cycle_days": 8,
+   "restart_h": 34,
+   "label": "FMCSA property-carrying: 11 h driving, 14 h window, 30-min break after 8 h driving, 70 h / 8 days, 34 h restart"
+  },
+  "CA": {
+   "drive_h": 13,
+   "window_h": 16,
+   "onduty_h": 14,
+   "break_after_drive_h": null,
+   "break_h": 0,
+   "daily_off_h": 10,
+   "cycle_h": 70,
+   "cycle_days": 7,
+   "restart_h": 36,
+   "label": "Canada (south of 60\u00b0N): 13 h driving, 14 h on duty, 16 h window, 70 h / 7 days, 36 h reset"
+  }
+ },
+ "speed_mph": 52,
+ "fuel_stop_every_mi": 550,
+ "fuel_stop_h": 0.5,
+ "border": {
+  "require_any_of": [
+   "passport",
+   "fast_card"
+  ],
+  "require_carrier": [
+   "ace_carrier_code",
+   "cbsa_carrier_code",
+   "bonded"
+  ],
+  "manifest_lead_h": 1,
+  "note": "ACI eManifest into Canada / ACE eManifest into the US, at least 1 h before arrival at the port (highway)"
+ },
+ "cabotage": {
+  "rule": "A truck may not move freight between two points inside a country other than its domicile.",
+  "checks": "US carrier: no Canada->Canada loads. Canadian carrier: no US->US loads."
+ },
+ "partials": {
+  "unload_order": "LIFO",
+  "note": "Freight loaded last is at the doors and must come off first"
+ },
+ "ifta": {
+  "note": "Fuel tax is owed to each jurisdiction by miles driven there, not by where fuel is bought."
+ }
+}
