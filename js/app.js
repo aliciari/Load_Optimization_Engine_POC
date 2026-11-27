@@ -65,7 +65,7 @@ function renderFleet() {
     const booked = state.saved.bookedPlans[t.id];
     const nr = activeRules(state.saved.constraints[t.id]).length;
     const flag = booked ? '<span class="tag booked">booked</span>' : nr ? `<span class="tag rules">${nr} rule${nr > 1 ? 's' : ''}</span>` : flagOf(t);
-    const dest = t.onboard.length ? `→ ${short(t.onboard[0].to)}` : 'empty';
+    const dest = t.tripEnd ? (t.tripEnd.city === t.location ? '· round trip' : `→ ${short(t.tripEnd.city)}`) : (t.onboard.length ? `→ ${short(t.onboard[0].to)}` : 'empty');
     return `<button class="tcard ${t.id === state.truckId ? 'sel' : ''}" data-t="${t.id}">
       <div class="row"><span class="tid">${t.id}</span><span class="tbest ${b && b.ev.score < 0 ? 'neg' : ''}">${b ? money(b.ev.score) + '/day' : '—'}</span></div>
       <div class="row"><span class="tloc">${esc(short(t.location))} ${dest}</span>${flag}</div></button>`;
@@ -83,27 +83,30 @@ function flagOf(t) {
   if (t.drivers[0].hos.cycle_left_h < 12) return '<span class="tag warn">low hours</span>';
   if (!t.drivers.every((x) => x.credentials.passport || x.credentials.fast_card)) return '<span class="tag bad">no passport</span>';
   if (t.equipment !== 'van') return `<span class="tag">${t.equipment}</span>`;
-  if (t.drivers[0].home_by) return '<span class="tag">going home</span>';
+
   return '';
 }
 
 // the truck, and its current route (what happens if nothing is booked)
 function currentRoute(r) {
-  const t = r.truck, b = r.baseEval, ctx = state.ctx;
+  const t = r.truck, b = r.baseEval, te = t.tripEnd;
   const cities = [t.location, ...b.stops.map((x) => x.city)].filter((c, i, a) => i === 0 || c !== a[i - 1]);
   if (cities.length === 1) {
-    const M = ctx.mk[t.location];
-    return { route: `Waits in ${short(t.location)} for the next load`, detail: `typically ~${Math.round(M.hours_to_next_load)} h in this market`, b };
+    if (te) return { route: `Stays in ${short(t.location)} until ${fmtD(te.by)}`, detail: `idle at the yard — truck costs keep running`, b };
+    return { route: `Waits in ${short(t.location)} for the next load`, detail: '', b };
   }
-  const what = t.onboard.length ? `delivers ${t.onboard.map((o) => `${o.ref} (${num(o.weight_lb)} lb)`).join(', ')}${b.stops.some((x) => x.kind === 'H') ? ', then drives home empty' : ''}` : 'drives home empty';
-  return { route: cities.map(short).join(' → '), detail: `${what} · ${num(b.miles)} mi · ${b.days.toFixed(1)} days`, b };
+  const parts = [];
+  if (t.onboard.length) parts.push(`delivers ${t.onboard.map((o) => `${o.ref} (${num(o.weight_lb)} lb)`).join(', ')}`);
+  if (te && cities[cities.length - 1] === te.city && (!t.onboard.length || t.onboard[t.onboard.length - 1].to !== te.city)) parts.push(`${parts.length ? 'then ' : ''}drives empty to ${short(te.city)}`);
+  return { route: cities.map(short).join(' → '), detail: `${parts.join(', ')} · ${num(b.miles)} mi · ${b.days.toFixed(1)} days`, b };
 }
 function renderTruck() {
   const { ctx } = state;
   const r = state.res[state.truckId]; const t = r.truck; const d = t.drivers[0];
   const lf = t.onboard.reduce((s, x) => s + x.linear_ft, 0), w = t.onboard.reduce((s, x) => s + x.weight_lb, 0);
   const load = t.onboard.length ? `carrying ${num(w)} lb, ${t.linear_ft - lf} ft of trailer free` : `empty ${esc(t.trailer)}`;
-  const home = d.home_by ? ` Driver must be home in ${esc(short(d.home))} by <b>${fmtD((Date.parse(d.home_by) - ctx.now) / 3600e3)}</b>.` : '';
+  const te = t.tripEnd;
+  const home = te ? ` Must finish in <b>${esc(cityJ(te.city))}</b> by <b>${fmtD(te.by)}</b> <span class="muted">(${esc(te.reason)})</span>.` : ' No fixed trip end.';
   const cr = currentRoute(r);
   $('#truckHeader').innerHTML = `<div class="th-main"><span class="big">${t.id}</span> is in <b>${esc(cityJ(t.location))}</b>, ${load}.${home}</div>
     <div class="current">
@@ -111,7 +114,7 @@ function renderTruck() {
       <div class="cr-money"><div><span class="muted">Revenue</span><b>${money(cr.b.revenue)}</b></div><div><span class="muted">Costs</span><b>−${money(cr.b.revenue - cr.b.net)}</b></div><div><span class="muted">Profit</span><b class="${cr.b.net < 0 ? 'neg' : ''}">${money(cr.b.net)}</b></div></div>
     </div>
     <div class="rules-bar"><button class="btn profile-btn" id="btnRules"><span class="pi">👤</span> Driver Profile${activeRules(state.saved.constraints[t.id]).length ? ` <span class="pc">${activeRules(state.saved.constraints[t.id]).length}</span>` : ''}</button>${rulesChips(t.id)}</div>
-    <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · checked ${r.screened} loads → ${r.top.length} option${r.top.length === 1 ? "" : "s"} below, each <b>adding loads to the current route</b></div>`;
+    <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · checked ${r.screened} loads → ${r.top.length} option${r.top.length === 1 ? "" : "s"} below, each <b>adding loads to the current route</b>${te ? ` and finishing in ${esc(short(te.city))}` : ''}</div>`;
   $('#btnRules').onclick = () => openRules(t.id);
   renderPlans(r); renderDetail(r);
 }
@@ -126,14 +129,10 @@ function baseName(pl) {
   const rivalWaits = state.res[state.truckId].top.some((q) => q !== pl && q.ids.some((id) => ctx.loadById[id].status === 'forecast' && ctx.loadById[id].origin === main.origin));
   if (rivalWaits) return `Go now via ${short(main.origin)}`;
   const partials = t.onboard.length ? loads.filter((l) => l.partial) : [];
-  const rest = loads.filter((l) => !partials.includes(l));
-  const parts = [];
-  if (partials.length) parts.push(`Add a partial to ${partials.map((l) => short(l.destination)).join(' & ')}`);
-  if (rest.length) {
-    const chain = rest.map((l) => short(l.destination));
-    parts.push(partials.length ? `then reload to ${chain.join(' → ')}` : `To ${chain.join(' → ')}`);
-  }
-  return parts.join(', ');
+  // the cities the truck drives through, in order (start → stops → trip end)
+  const seq = [t.location, ...pl.ev.stops.map((x) => x.city)].filter((c, k, arr) => k === 0 || c !== arr[k - 1]).map(short).join(' → ');
+  if (partials.length) return `Partial to ${partials.map((l) => short(l.destination)).join(' & ')}: ${seq}`;
+  return seq;
 }
 function planName(pl) {
   const top = state.res[state.truckId].top;
@@ -163,7 +162,7 @@ function renderPlans(r) {
     const loads = pl.ids.map((id) => ctx.loadById[id]).sort((a, b) => a._po - b._po);
     const rows = loads.map((l) => `<li><span>${loadLine(l)}</span><span class="when">${fmtT(l._po)}</span><span class="amt">${l.status === 'forecast' ? `<span class="tag warn" title="Not posted yet. Expected ${money(l.rate_usd)}; counted at ${Math.round(l.forecast.confidence * 100)}% confidence">~${money(l.rate_usd)}</span>` : money(l.rate_usd)}</span></li>`).join('');
     const why = (pl.why.split(' — ')[1] || '').replace(/\.$/, '').split(', ').slice(0, 2).join(', ');
-    const tag = ev.home ? (ev.home.met ? '<span class="tag good">home on time</span>' : '<span class="tag bad">misses home time</span>') : '';
+    const tag = ev.home ? (ev.home.met ? `<span class="tag good">in ${esc(short(ev.home.city))} on time</span>` : `<span class="tag bad">${Math.round(ev.home.late)} h late to ${esc(short(ev.home.city))}</span>`) : '';
     const isBooked = booked && booked.key === pl.key;
     return `<div class="plan ${i === state.planIdx ? 'sel' : ''}" data-i="${i}">
       <div class="p-top"><span class="p-rank">${i === 0 ? 'Best option' : 'Option ' + (i + 1)}</span>${tag}</div>
@@ -240,7 +239,7 @@ function tabRoute(r, pl) {
     if (leg && leg.miles > 0) html += `<div class="leg">${leg.loaded ? 'Drive loaded' : 'Drive empty'} ${num(leg.miles)} mi${leg.crossing ? ` · <b style="color:var(--border)">cross border at ${esc(ctx.crossings[leg.crossing].name.split(' / ')[0])}</b>` : ''}</div>`;
     n++;
     const l = ctx.loadById[s.id];
-    const what = s.kind === 'H' ? 'Driver home' : s.onboard ? 'Deliver freight already on board (current route)' : `<b class="added">${s.kind === 'P' ? 'Pick up' : 'Deliver'} ${s.id}</b> — added load${s.partial ? ' (partial)' : ''}`;
+    const what = s.kind === 'H' ? `Trip end — ${esc(r.truck.tripEnd ? r.truck.tripEnd.reason : 'home')}` : s.onboard ? 'Deliver freight already on board (current route)' : `<b class="added">${s.kind === 'P' ? 'Pick up' : 'Deliver'} ${s.id}</b> — added load${s.partial ? ' (partial)' : ''}`;
     const wait = s._waited > 0.5 ? ` · waits ${s._waited.toFixed(0)} h` : '';
     html += `<li><span class="n ${s.kind === 'D' || s.kind === 'H' ? 'd' : ''}">${n}</span><div><b>${esc(cityJ(s.city))}</b><div class="s">${what}${!s.onboard && s.kind === 'P' && l.status === 'forecast' ? ' — <b style="color:var(--warn)">not posted yet</b>' : ''}</div></div>
       <div class="t">${fmtT(s._arrive)}${wait}</div></li>`;
@@ -254,7 +253,7 @@ function tabMoney(r, pl) {
   const groups = [['Fuel and fuel tax', g(['fuel', 'ifta', 'wd'])], ['Driver pay', g(['driver'])], ['Truck time (lease, insurance)', g(['truck'])],
     ['Maintenance, tires, breakdowns', g(['maint', 'breakdown'])], ['Tolls, customs, factoring', g(['tolls', 'customs', 'factoring'])]];
   let after = 0, afterLabel = '';
-  if (ev.home) { after = ev.home.met ? 0 : -ev.homePenalty; afterLabel = ev.home.met ? 'Driver ends at home' : 'Getting the driver home later'; }
+  if (ev.home) { after = ev.home.met ? 0 : -ev.homePenalty; afterLabel = ev.home.met ? `Finishes in ${short(ev.home.city)} on time` : `${Math.round(ev.home.late)} h late to ${short(ev.home.city)} (penalty)`; }
   else { after = ev.endValue - ev.idleCost; afterLabel = `Where it leaves the truck (${short(ev.endCity)})`; }
   const max = ev.revenue;
   const bar = (v, c) => `<div class="mbar"><i style="width:${Math.min(100, Math.abs(v) / max * 100)}%;background:${c}"></i></div>`;
@@ -400,8 +399,8 @@ $('#btnReset2').onclick = resetDemo;
 
 // ---------------------------------------------------------------- driver constraints
 const RULE_LABELS = {
-  homeMode: (v, c) => (v === 'none' ? 'No home deadline' : v === 'set' ? `Home in ${short(c.home)} by ${fmtD((Date.parse(c.homeBy) - state.ctx.now) / 3600e3)}` : null),
-  homeHard: () => 'Home time is a must',
+  homeMode: (v, c) => (v === 'none' ? 'Open trip end' : v === 'set' ? `Finish in ${short(c.home)} by ${fmtD((Date.parse(c.homeBy) - state.ctx.now) / 3600e3)}` : null),
+  homeHard: () => 'Trip-end deadline is a must',
   maxDays: (v) => `Max ${v} days out`,
   noRestart: () => 'No restart on the road',
   maxLoads: (v) => `Max ${v} load${v > 1 ? 's' : ''} per plan`,
@@ -437,7 +436,7 @@ function openRules(tid) {
   const d0 = raw.drivers[0];
   const jurs = Object.keys(ctx.jur).sort((a, b) => (ctx.jur[a].country === ctx.jur[b].country ? a.localeCompare(b) : ctx.jur[a].country === 'US' ? -1 : 1));
   const comms = [...new Set(ctx.loads.filter((l) => l.equipment === t.equipment).map((l) => l.commodity))].sort();
-  const homeBy = c.homeBy || d0.home_by;
+  const homeBy = c.homeBy || (raw.trip_end && raw.trip_end.by);
   const toLocal = (iso) => { if (!iso) return ''; const dt = new Date(Date.parse(iso) - 5 * 3600e3); return dt.toISOString().slice(0, 16); };
   const cities = Object.values(ctx.loc).sort((a, b) => a.name.localeCompare(b.name));
   const num_ = (id, label, val, hint, step = 1) => `<label class="f"><span>${label}</span><input type="number" id="${id}" value="${val ?? ''}" step="${step}" placeholder="no limit"><em>${hint}</em></label>`;
@@ -446,16 +445,16 @@ function openRules(tid) {
   $('#modalBox').innerHTML = `<h3>Driver Profile — ${t.id} · ${esc(raw.drivers.map((x) => x.name).join(' & '))}</h3>
     <p class="muted">Anything set here is a hard limit: loads and plans that break it are removed before ranking.</p>
     <div class="rules-grid">
-      <section><h4>Home time</h4>
-        <label class="f"><span>Home deadline</span><select id="rHomeMode">
-          <option value="" ${!c.homeMode ? 'selected' : ''}>From the ELD/HR record${d0.home ? ` (${esc(short(d0.home))})` : ' (none)'}</option>
-          <option value="set" ${c.homeMode === 'set' ? 'selected' : ''}>Set a home and deadline</option>
-          <option value="none" ${c.homeMode === 'none' ? 'selected' : ''}>No home deadline</option></select></label>
+      <section><h4>Trip end</h4>
+        <label class="f"><span>Where the truck must finish</span><select id="rHomeMode">
+          <option value="" ${!c.homeMode ? 'selected' : ''}>From dispatch: ${raw.trip_end ? esc(short(raw.trip_end.city)) + ' — ' + esc(raw.trip_end.reason) : 'none'}</option>
+          <option value="set" ${c.homeMode === 'set' ? 'selected' : ''}>Set a different place and deadline</option>
+          <option value="none" ${c.homeMode === 'none' ? 'selected' : ''}>Open — no fixed trip end</option></select></label>
         <div id="rHomeSet" style="display:${c.homeMode === 'set' ? 'block' : 'none'}">
-          <label class="f"><span>Home</span><select id="rHome">${cities.map((x) => `<option value="${x.id}" ${(c.home || d0.home) === x.id ? 'selected' : ''}>${esc(x.name)}, ${x.jur}</option>`).join('')}</select></label>
-          <label class="f"><span>Home by (ET)</span><input type="datetime-local" id="rHomeBy" value="${toLocal(homeBy)}"></label>
+          <label class="f"><span>Finish in</span><select id="rHome">${cities.map((x) => `<option value="${x.id}" ${(c.home || (raw.trip_end && raw.trip_end.city)) === x.id ? 'selected' : ''}>${esc(x.name)}, ${x.jur}</option>`).join('')}</select></label>
+          <label class="f"><span>By (ET)</span><input type="datetime-local" id="rHomeBy" value="${toLocal(homeBy)}"></label>
         </div>
-        ${chk('rHomeHard', 'Home time is a must', c.homeHard, 'Otherwise a missed home time is only charged as a cost')}
+        ${chk('rHomeHard', 'Deadline is a must', c.homeHard, 'Otherwise being late is charged as a penalty')}
       </section>
       <section><h4>Trip limits</h4>
         ${num_('rMaxDays', 'Max days out', c.maxDays, 'From now to the last delivery', 0.5)}

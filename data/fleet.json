@@ -110,11 +110,16 @@
    ],
    "onboard": [],
    "demo_story": "Hero: Florida to Washington. Paid run via Atlanta + short border load vs. Dallas detour vs. waiting a day in Atlanta.",
+   "trip_end": {
+    "city": "TAC",
+    "by": "2026-12-07T18:00:00-05:00",
+    "reason": "Home time (driver lives in Tacoma)"
+   },
    "telematics": {
     "provider": "Geotab",
-    "last_ping": "2026-11-30T06:53:00-05:00",
-    "fuel_level_pct": 90,
-    "odometer_mi": 186482
+    "last_ping": "2026-11-30T06:54:00-05:00",
+    "fuel_level_pct": 42,
+    "odometer_mi": 537131
    }
   },
   {
@@ -173,11 +178,16 @@
     }
    ],
    "demo_story": "Spare capacity: partials that fit by weight, length AND unloading order (last on, first off).",
+   "trip_end": {
+    "city": "CHI",
+    "by": "2026-12-03T18:00:00-05:00",
+    "reason": "Back at the Joliet terminal"
+   },
    "telematics": {
-    "provider": "Geotab",
-    "last_ping": "2026-11-30T06:52:00-05:00",
-    "fuel_level_pct": 68,
-    "odometer_mi": 589828
+    "provider": "Motive",
+    "last_ping": "2026-11-30T06:56:00-05:00",
+    "fuel_level_pct": 66,
+    "odometer_mi": 491449
    }
   },
   {
@@ -235,11 +245,16 @@
     }
    ],
    "demo_story": "Canadian-domiciled truck in the US: cabotage blocks US domestic reloads; Canadian HOS while in Canada.",
+   "trip_end": {
+    "city": "YQM",
+    "by": "2026-12-03T18:00:00-05:00",
+    "reason": "Home terminal (Moncton)"
+   },
    "telematics": {
     "provider": "Samsara",
-    "last_ping": "2026-11-30T06:57:00-05:00",
-    "fuel_level_pct": 44,
-    "odometer_mi": 257699
+    "last_ping": "2026-11-30T06:56:00-05:00",
+    "fuel_level_pct": 90,
+    "odometer_mi": 428817
    }
   },
   {
@@ -286,11 +301,16 @@
    ],
    "onboard": [],
    "demo_story": "Driver has no passport or FAST card: every Canada load fails the border check.",
+   "trip_end": {
+    "city": "BUF",
+    "by": "2026-12-04T18:00:00-05:00",
+    "reason": "Back at the Buffalo yard"
+   },
    "telematics": {
     "provider": "Geotab",
     "last_ping": "2026-11-30T06:52:00-05:00",
-    "fuel_level_pct": 83,
-    "odometer_mi": 232535
+    "fuel_level_pct": 57,
+    "odometer_mi": 265728
    }
   },
   {
@@ -337,11 +357,16 @@
    ],
    "onboard": [],
    "demo_story": "Low on the 70-hour cycle: a 34-hour restart is part of every plan; short loads compete with long ones.",
+   "trip_end": {
+    "city": "MEM",
+    "by": "2026-12-05T18:00:00-05:00",
+    "reason": "Home time (Memphis)"
+   },
    "telematics": {
-    "provider": "Motive",
-    "last_ping": "2026-11-30T06:52:00-05:00",
-    "fuel_level_pct": 41,
-    "odometer_mi": 591957
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:50:00-05:00",
+    "fuel_level_pct": 79,
+    "odometer_mi": 227391
    }
   },
   {
@@ -388,11 +413,16 @@
    ],
    "onboard": [],
    "demo_story": "Reefer: different load pool, reefer-unit fuel burn, California diesel prices.",
+   "trip_end": {
+    "city": "FAT",
+    "by": "2026-12-04T18:00:00-05:00",
+    "reason": "Back at the Fresno terminal"
+   },
    "telematics": {
     "provider": "Samsara",
-    "last_ping": "2026-11-30T06:49:00-05:00",
-    "fuel_level_pct": 57,
-    "odometer_mi": 395424
+    "last_ping": "2026-11-30T06:58:00-05:00",
+    "fuel_level_pct": 38,
+    "odometer_mi": 265410
    }
   },
   {
@@ -439,11 +469,16 @@
    ],
    "onboard": [],
    "demo_story": "Flatbed: weight is the binding limit (48,000 lb payload); overweight loads need permits.",
+   "trip_end": {
+    "city": "HOU",
+    "by": "2026-12-04T18:00:00-05:00",
+    "reason": "Back at the Houston yard"
+   },
    "telematics": {
-    "provider": "Samsara",
-    "last_ping": "2026-11-30T06:54:00-05:00",
-    "fuel_level_pct": 66,
-    "odometer_mi": 479904
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:50:00-05:00",
+    "fuel_level_pct": 48,
+    "odometer_mi": 629373
    }
   },
   {
@@ -518,11 +553,16 @@
    ],
    "onboard": [],
    "demo_story": "Team: hours of service rarely bind, so long coast-to-coast runs win.",
+   "trip_end": {
+    "city": "ONT",
+    "by": "2026-12-04T18:00:00-05:00",
+    "reason": "Next assignment: dedicated pickup in Ontario, CA"
+   },
    "telematics": {
-    "provider": "Geotab",
-    "last_ping": "2026-11-30T06:53:00-05:00",
-    "fuel_level_pct": 46,
-    "odometer_mi": 324396
+    "provider": "Motive",
+    "last_ping": "2026-11-30T06:51:00-05:00",
+    "fuel_level_pct": 78,
+    "odometer_mi": 288386
    }
   },
   {
@@ -569,11 +609,16 @@
    ],
    "onboard": [],
    "demo_story": "Domestic baseline. Competes with T-101's Dallas detour for the same freight.",
+   "trip_end": {
+    "city": "DFW",
+    "by": "2026-12-03T18:00:00-05:00",
+    "reason": "Back at the Dallas terminal"
+   },
    "telematics": {
     "provider": "Samsara",
-    "last_ping": "2026-11-30T06:57:00-05:00",
-    "fuel_level_pct": 73,
-    "odometer_mi": 536942
+    "last_ping": "2026-11-30T06:51:00-05:00",
+    "fuel_level_pct": 67,
+    "odometer_mi": 190513
    }
   },
   {
@@ -632,11 +677,16 @@
     }
    ],
    "demo_story": "Reloads in Atlanta on Tuesday \u2014 competes with T-101 for the Tuesday Atlanta freight.",
+   "trip_end": {
+    "city": "CMH",
+    "by": "2026-12-04T18:00:00-05:00",
+    "reason": "Back at the Columbus terminal"
+   },
    "telematics": {
     "provider": "Geotab",
-    "last_ping": "2026-11-30T06:54:00-05:00",
-    "fuel_level_pct": 60,
-    "odometer_mi": 353798
+    "last_ping": "2026-11-30T06:58:00-05:00",
+    "fuel_level_pct": 43,
+    "odometer_mi": 519409
    }
   }
  ]

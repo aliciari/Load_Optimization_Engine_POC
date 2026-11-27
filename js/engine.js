@@ -24,12 +24,15 @@ export function buildContext(raw, overrides = {}) {
     const drivers = t0.drivers.map((d) => ({
       ...d,
       credentials: { ...d.credentials, ...(c.passport !== undefined ? { passport: c.passport } : {}), ...(c.fast !== undefined ? { fast_card: c.fast } : {}) },
-      home: c.homeMode === 'none' ? null : c.homeMode === 'set' ? c.home : d.home,
-      home_by: c.homeMode === 'none' ? null : c.homeMode === 'set' ? c.homeBy : d.home_by,
     }));
     const t = { ...t0, drivers, rules: c };
     t.onboard = t0.onboard.map((x) => ({ ...x, _do: hrs(x.deliver_open), _dc: hrs(x.deliver_close) }));
-    t._homeBy = drivers[0].home_by ? hrs(drivers[0].home_by) : null;
+    // trip end: where the truck must finish and by when (Driver Profile can override or remove it)
+    const te = t0.trip_end;
+    if (c.homeMode === 'none') t.tripEnd = null;
+    else if (c.homeMode === 'set') t.tripEnd = { city: c.home, by: c.homeBy ? hrs(c.homeBy) : null, reason: 'Set in the Driver Profile' };
+    else t.tripEnd = te ? { city: te.city, by: te.by ? hrs(te.by) : null, reason: te.reason } : null;
+    t._homeBy = t.tripEnd ? t.tripEnd.by : null;
     return t;
   });
   return {
@@ -271,6 +274,7 @@ function mpgFor(ctx, truck, weight) {
 }
 
 export function evaluatePlan(ctx, truck, stops, opts = {}) {
+  if (truck.tripEnd && !stops.some((x) => x.kind === 'H')) stops = [...stops, { kind: 'H', id: 'END', city: truck.tripEnd.city, open: 0, close: 1e9, dwell: 0, w: 0, lf: 0 }];
   const cap = capacityCheck(truck, stops);
   if (cap) return { ok: false, reason: cap };
   const cp = ctx.carrier.cost_profile;
@@ -300,7 +304,10 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
     legs.push({ from: at, to: s.city, miles: r.miles, loaded: weight > 0, crossing: r.crossing, via: r.via });
     const arrive = sim.t;
     if (arrive > s.close + 1e-6) return { ok: false, reason: 'timing', detail: `${s.kind === 'P' ? 'pickup' : 'delivery'} ${s.id} late by ${(arrive - s.close).toFixed(1)} h` };
-    if (s.kind === 'H') { s._arrive = arrive; s._depart = sim.t; s._waited = 0; at = s.city; continue; }
+    if (s.kind === 'H') {
+      if (s.holdUntil && s.holdUntil > sim.t) sim.offDuty(s.holdUntil - sim.t, 'Idle at the yard');   // truck time still runs
+      s._arrive = arrive; s._depart = sim.t; s._waited = 0; at = s.city; continue;
+    }
     const waited = sim.waitUntil(s.open, s.kind === 'P' ? 'Waiting for pickup appointment' : 'Waiting for delivery appointment');
     sim.work(s.dwell, s.kind === 'P' ? `Loading ${s.id}` : `Unloading ${s.id}`, ctx.loc[s.city].jur);
     detentionH += Math.max(0, s.dwell - cp.detention_free_h);
@@ -381,21 +388,17 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
   const endValue = (outRpm - baseline) * 600;
   let idleH = M.hours_to_next_load;
   let home = null, homePenalty = 0, endValueApplied = endValue;
-  const homeCity = truck.drivers[0].home;
-  if (homeCity && truck._homeBy !== null) {
-    const dist = route(ctx, endCity, homeCity).miles;
-    const met = dist <= 75 && elapsedH <= truck._homeBy;
-    home = { met, dist, by: truck._homeBy, late: met ? 0 : Math.max(0, elapsedH - truck._homeBy) };
-    if (!met && truck.rules && truck.rules.homeHard && !opts.ignoreRules) return { ok: false, reason: 'driver_rule', detail: 'misses home time' };
-    if (met) { endValueApplied = 0; idleH = 0; }   // driver goes home: next dispatch starts from the home terminal either way
-    else {
-      // cost of getting the driver home later: the empty miles home at variable cost, plus the carrier's policy penalty
-      const varCpm = 3.6 / mpgFor(ctx, truck, 0) + (truck.team ? cp.driver_pay_usd_mi.team : cp.driver_pay_usd_mi.solo) + cp.maintenance_tires_usd_mi + cp.breakdown_reserve_usd_mi;
-      homePenalty = cp.home_time_miss_penalty_usd + dist * varCpm;
-      endValueApplied = 0; idleH = 0;
+  if (truck.tripEnd) {
+    // every plan finishes at the same place, so the end market is the same for all: no end value, no idle time
+    endValueApplied = 0; idleH = 0;
+    const by = truck.tripEnd.by;
+    const late = by !== null ? Math.max(0, elapsedH - by) : 0;
+    home = { met: late <= 0, late, by, city: truck.tripEnd.city, reason: truck.tripEnd.reason };
+    if (late > 0) {
+      if (truck.rules && truck.rules.homeHard && !opts.ignoreRules) return { ok: false, reason: 'driver_rule', detail: 'misses the trip-end deadline' };
+      homePenalty = cp.home_time_miss_penalty_usd + late * 25;   // policy penalty + $25 per hour late
     }
   }
-
   const costs = [
     { k: 'fuel', label: `Fuel (bought in ${best.j} at $${best.ex.toFixed(2)}/gal before tax)`, v: fuelExTax },
     { k: 'ifta', label: 'Fuel tax owed by miles per state/province (IFTA)', v: ifta },
@@ -447,14 +450,11 @@ export function planTruck(ctx, truck, opts = {}) {
   }
   const base = truck.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
   // the current route: what the truck does if the dispatcher books nothing
-  const baseStops = cloneStops(base);
-  const home = truck.drivers[0].home;
-  if (home && truck._homeBy !== null) {
-    const lastCity = base.length ? base[base.length - 1].city : truck.location;
-    if (lastCity !== home) baseStops.push({ kind: 'H', id: 'HOME', city: home, open: 0, close: 1e9, dwell: 0, w: 0, lf: 0 });
-  }
-  const baseEval = evaluatePlan(ctx, truck, baseStops, { ignoreRules: true });
-  baseEval.stops = baseStops;
+  // if the truck is already where it must finish, the current route is to sit idle until the deadline
+  const baseIn = cloneStops(base);
+  if (!base.length && truck.tripEnd && truck.tripEnd.city === truck.location && truck.tripEnd.by)
+    baseIn.push({ kind: 'H', id: 'END', city: truck.location, open: 0, close: 1e9, dwell: 0, w: 0, lf: 0, holdUntil: truck.tripEnd.by });
+  const baseEval = evaluatePlan(ctx, truck, baseIn, { ignoreRules: true });
   const all = new Map();
   let frontier = [{ stops: base, ids: [] }];
   let evals = 0;
@@ -525,7 +525,7 @@ export function planTruck(ctx, truck, opts = {}) {
         const extra = q.ids.find((id) => !pl.ids.includes(id));
         const why = [];
         if (q.ev.restarts > pl.ev.restarts) why.push('needs a 34-hour restart');
-        if (pl.ev.home && pl.ev.home.met && q.ev.home && !q.ev.home.met) why.push('misses home time');
+        if (pl.ev.home && pl.ev.home.met && q.ev.home && !q.ev.home.met) why.push('misses the trip-end deadline');
         if (q.ev.days - pl.ev.days > 0.6) why.push(`+${(q.ev.days - pl.ev.days).toFixed(1)} days`);
         return { id: extra, delta: q.ev.score - pl.ev.score, why };
       })
@@ -544,7 +544,7 @@ function explain(ctx, truck, pl, top) {
   const name = (c) => ctx.loc[c].name.replace(/ \(.*\)/, '');
   const firstLoad = ctx.loadById[pl.ids[0]];
   const dhShare = ev.emptyMi / Math.max(1, ev.miles);
-  if (ev.home) bits.push(ev.home.met ? 'gets the driver home on time' : 'misses the driver’s home time');
+  if (ev.home) bits.push(ev.home.met ? `back in ${name(ev.home.city)} on time` : `${Math.round(ev.home.late)} h late back to ${name(ev.home.city)}`);
   if (ev.forecastPart) bits.push(`depends on tomorrow’s ${name(firstLoad.origin) === name(ctx.loadById[ev.forecastPart.id].origin) ? '' : ''}${name(ctx.loadById[ev.forecastPart.id].origin)} rate holding (${Math.round(ev.forecastPart.conf * 100)}% confidence)`);
   if (ev.layoverH >= 12) bits.push(`waits ${Math.round(ev.layoverH)} h for the load`);
   if (ev.restarts) bits.push(`includes a ${ctx.rules.hos[ctx.loc[truck.location].country].restart_h}-hour restart`);

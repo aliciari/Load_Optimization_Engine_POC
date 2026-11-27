@@ -16,7 +16,9 @@ All data is **simulated**, but built to behave like the real feeds. Swap any JSO
 
 The screen is built around one question: **which of these three plans do I book for this truck?**
 
-Every option is shown against the truck's **current route**, meaning what it does if you book nothing. That is either delivering the freight already on board and going home empty, or waiting where it is for the next load. Each option card reads:
+Every truck has a **trip end**: where it must finish and by when (home time, home terminal, or its next assignment; `trip_end` in `fleet.json`, editable in the Driver Profile). Every option starts where the truck is now and finishes at the trip end. Empty miles to get there are counted, so all options for a truck are directly comparable.
+
+Every option is also shown against the truck's **current route**, meaning what it does if you book nothing. That is delivering what's on board and driving empty to the trip end, or, if the truck is already there, sitting idle until the deadline while truck costs keep running. Each option card reads:
 
 - **Loads added to the current route.** Each load with its pickup time and pay.
 - **Added loads pay.** The revenue from those loads.

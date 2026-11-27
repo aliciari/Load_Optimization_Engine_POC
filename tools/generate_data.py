@@ -349,6 +349,19 @@ FLEET = [
       story="Reloads in Atlanta on Tuesday — competes with T-101 for the Tuesday Atlanta freight."),
 ]
 
+TRIP_END = {  # where each truck must finish, and by when (hours from demo start)
+ "T-101": ("TAC", 179, "Home time (driver lives in Tacoma)"),
+ "T-102": ("CHI", 83, "Back at the Joliet terminal"),
+ "T-103": ("YQM", 83, "Home terminal (Moncton)"),
+ "T-104": ("BUF", 107, "Back at the Buffalo yard"),
+ "T-105": ("MEM", 131, "Home time (Memphis)"),
+ "T-106": ("FAT", 107, "Back at the Fresno terminal"),
+ "T-107": ("HOU", 107, "Back at the Houston yard"),
+ "T-108": ("ONT", 107, "Next assignment: dedicated pickup in Ontario, CA"),
+ "T-109": ("DFW", 83, "Back at the Dallas terminal"),
+ "T-110": ("CMH", 107, "Back at the Columbus terminal"),
+}
+
 def fleet_json():
     out = []
     for t in FLEET:
@@ -359,6 +372,7 @@ def fleet_json():
         out.append(dict(id=t["id"], unit=t["unit"], equipment=t["equip"], trailer=spec["trailer"], payload_lb=spec["payload_lb"],
                         linear_ft=spec["linear_ft"], division=t["division"], location=t["at"], heading=t["heading"], status=t["status"],
                         team=len(t["drivers"]) > 1, drivers=t["drivers"], onboard=ob, demo_story=t["story"],
+                        trip_end=dict(city=TRIP_END[t["id"]][0], by=iso(TRIP_END[t["id"]][1]), reason=TRIP_END[t["id"]][2]),
                         telematics=dict(provider=random.choice(["Motive", "Samsara", "Geotab"]), last_ping=iso(-random.uniform(0.02, 0.2)),
                                         fuel_level_pct=random.randint(35, 90), odometer_mi=random.randint(180000, 640000))))
     return out
@@ -532,6 +546,23 @@ def gen_loads():
     add_load("ATL", "EWR", "van", 24+8, 8, 39000, 48, False, board="Truckstop")
     add_load("ATL", "MIA", "van", 24+6, 8, 36000, 46, False)
     add_load("BHM", "CMH", "van", 24+8, 8, 37000, 48, False)
+    # ---------- return loads toward each truck's home terminal (so round trips can pay both ways)
+    add_load("CMH", "BUF", "van", 24+4, 8, 38000, 48, False, rpm=2.40, board="DAT")
+    add_load("PHL", "BUF", "van", 24+2, 8, 36000, 46, False, rpm=2.45, board="Truckstop")
+    add_load("CHI", "BUF", "van", 24+8, 8, 40000, 50, False, rpm=2.30, board="DAT")
+    add_load("ATL", "MEM", "van", 48+10, 10, 39000, 50, False, rpm=2.55, board="DAT")
+    add_load("DFW", "MEM", "van", 48+12, 10, 41000, 52, False, rpm=2.40, board="123Loadboard")
+    add_load("LIT", "MEM", "van", 48+6, 10, 22000, 26, True, rpm=2.90, board="Truckstop")
+    add_load("PHX", "FAT", "reefer", 24+10, 8, 40000, 50, False, rpm=2.95, board="DAT")
+    add_load("SLC", "FAT", "reefer", 24+14, 8, 38000, 48, False, rpm=2.70, board="Truckstop")
+    add_load("DEN", "FAT", "reefer", 48+6, 8, 41000, 52, False, rpm=2.65, board="DAT")
+    add_load("LAX", "FAT", "reefer", 12, 6, 30000, 40, False, rpm=3.40, board="123Loadboard")
+    add_load("OKC", "HOU", "flatbed", 24+2, 8, 42000, 44, False, rpm=2.95, board="DAT", commodity="Pipe")
+    add_load("SAT", "HOU", "flatbed", 14, 6, 38000, 40, False, rpm=3.60, board="Truckstop", commodity="Construction equipment")
+    add_load("ATL", "HOU", "flatbed", 48+4, 8, 44000, 48, False, rpm=2.85, board="DAT", commodity="Lumber")
+    add_load("CHI", "HOU", "flatbed", 48+2, 8, 45000, 48, False, rpm=2.75, board="DAT", commodity="Steel coils")
+    add_load("ATL", "CMH", "van", 24+9, 8, 39000, 50, False, rpm=2.35, board="Truckstop")
+    add_load("PIT", "ONT", "van", 2, 6, 40000, 52, False, rpm=2.55, board="DAT", note="Team-friendly: Pittsburgh to the Inland Empire")
     # ---------- background market: loads around every market so the board looks like a real board
     cities = list(L.keys())
     for _ in range(170):
