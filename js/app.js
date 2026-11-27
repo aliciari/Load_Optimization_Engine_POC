@@ -298,7 +298,8 @@ function drawMap(r, pl) {
   if (!window.L) return;
   if (!map) {
     map = L.map('map', { zoomControl: true, attributionControl: true }).setView([42, -95], 4);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: 'abcd', maxZoom: 12 }).addTo(map);
+    // OpenStreetMap standard tiles: no API key; softened with a CSS filter (.leaflet-tile-pane) to keep the routes readable
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 12 }).addTo(map);
   }
   if (layer) layer.remove();
   layer = L.layerGroup().addTo(map);
