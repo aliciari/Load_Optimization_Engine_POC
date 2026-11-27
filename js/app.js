@@ -110,7 +110,7 @@ function renderTruck() {
       <div><div class="p-label">Current route — if you book nothing</div><div class="cr-route">${esc(cr.route)}</div><div class="muted">${esc(cr.detail)}</div></div>
       <div class="cr-money"><div><span class="muted">Revenue</span><b>${money(cr.b.revenue)}</b></div><div><span class="muted">Costs</span><b>−${money(cr.b.revenue - cr.b.net)}</b></div><div><span class="muted">Profit</span><b class="${cr.b.net < 0 ? 'neg' : ''}">${money(cr.b.net)}</b></div></div>
     </div>
-    <div class="rules-bar"><button class="btn" id="btnRules">⚙ Driver constraints</button>${rulesChips(t.id)}</div>
+    <div class="rules-bar"><button class="btn profile-btn" id="btnRules"><span class="pi">👤</span> Driver Profile${activeRules(state.saved.constraints[t.id]).length ? ` <span class="pc">${activeRules(state.saved.constraints[t.id]).length}</span>` : ''}</button>${rulesChips(t.id)}</div>
     <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · checked ${r.screened} loads → ${r.top.length} option${r.top.length === 1 ? "" : "s"} below, each <b>adding loads to the current route</b></div>`;
   $('#btnRules').onclick = () => openRules(t.id);
   renderPlans(r); renderDetail(r);
@@ -290,7 +290,7 @@ function tabRejected(r) {
     list = `<div class="rejects"><table>${ids.map((id) => { const l = state.ctx.loadById[id];
       return `<tr><td class="mono">${id}</td><td>${loadLine(l)}</td><td>${l.equipment}${l.partial ? ' · partial' : ''}</td><td>$${(l.rate_usd / l.posted_miles).toFixed(2)}/mi</td><td class="muted">${state.openReason === 'driver_rule' && r.ruleDetail[id] ? '<b>' + esc(r.ruleDetail[id]) + '</b>' : l.note ? esc(l.note) : ''}</td></tr>`; }).join('')}</table></div>`;
   }
-  return `<p class="lead">${r.screened} loads checked. Click a reason to see the loads.${r.funnel.driver_rule ? ` <b>${r.funnel.driver_rule}</b> were removed by this driver’s constraints.` : ''}</p><div class="freasons">${chips}</div>${list}`;
+  return `<p class="lead">${r.screened} loads checked. Click a reason to see the loads.${r.funnel.driver_rule ? ` <b>${r.funnel.driver_rule}</b> were removed by the Driver Profile.` : ''}</p><div class="freasons">${chips}</div>${list}`;
 }
 
 function tabHours(r, pl) {
@@ -427,7 +427,7 @@ function activeRules(c) {
 }
 function rulesChips(tid) {
   const rs = activeRules(state.saved.constraints[tid]);
-  return rs.length ? rs.map((x) => `<span class="tag rules">${esc(x)}</span>`).join(' ') : '<span class="muted" style="font-size:12px">No constraints set — all legal plans are considered.</span>';
+  return rs.length ? rs.map((x) => `<span class="tag rules">${esc(x)}</span>`).join(' ') : '<span class="muted" style="font-size:12px">No limits set in the Driver Profile — all legal plans are considered.</span>';
 }
 
 function openRules(tid) {
@@ -443,7 +443,7 @@ function openRules(tid) {
   const num_ = (id, label, val, hint, step = 1) => `<label class="f"><span>${label}</span><input type="number" id="${id}" value="${val ?? ''}" step="${step}" placeholder="no limit"><em>${hint}</em></label>`;
   const chk = (id, label, val, hint) => `<label class="c"><input type="checkbox" id="${id}" ${val ? 'checked' : ''}><span>${label}${hint ? `<em>${hint}</em>` : ''}</span></label>`;
   $('#modalBox').classList.add('wide');
-  $('#modalBox').innerHTML = `<h3>Driver constraints — ${t.id} · ${esc(raw.drivers.map((x) => x.name).join(' & '))}</h3>
+  $('#modalBox').innerHTML = `<h3>Driver Profile — ${t.id} · ${esc(raw.drivers.map((x) => x.name).join(' & '))}</h3>
     <p class="muted">Anything set here is a hard limit: loads and plans that break it are removed before ranking.</p>
     <div class="rules-grid">
       <section><h4>Home time</h4>
@@ -495,9 +495,9 @@ function openRules(tid) {
     const was = { n: before.top.length, best: before.top[0] ? before.top[0].ev.score : null };
     if (Object.keys(nc).length) state.saved.constraints[tid] = nc; else delete state.saved.constraints[tid];
     persist(); close(); state.truckId = tid; state.planIdx = 0;
-    await rerun('Applying driver constraints and re-planning…');
+    await rerun('Applying the Driver Profile and re-planning…');
     const r = state.res[tid];
-    toast(`${tid}: ${r.funnel.driver_rule || 0} loads removed by constraints · ${r.top.length} option${r.top.length === 1 ? '' : 's'}${r.top[0] ? ` · best ${money(r.top[0].ev.score)}/day` : ''}${was.best !== null ? ` (was ${money(was.best)}/day)` : ''}`);
+    toast(`${tid}: ${r.funnel.driver_rule || 0} loads removed by the Driver Profile · ${r.top.length} option${r.top.length === 1 ? '' : 's'}${r.top[0] ? ` · best ${money(r.top[0].ev.score)}/day` : ''}${was.best !== null ? ` (was ${money(was.best)}/day)` : ''}`);
   };
   $('#rClear').onclick = () => apply({});
   $('#rSave').onclick = () => {

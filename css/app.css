@@ -263,3 +263,9 @@ details summary{cursor:pointer;color:var(--brand);font-size:12.5px;margin-top:6p
 .chipbox:has(input:checked){background:#e0f2fe;border-color:#7dd3fc}
 @media (max-width:900px){.rules-grid{grid-template-columns:1fr}.rules-grid section.span2{grid-column:auto}}
 .modal-box.wide .actions:last-child{position:sticky;bottom:-22px;background:#fff;padding:12px 0;margin-bottom:-22px;border-top:1px solid var(--line)}
+
+.profile-btn{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;padding:8px 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(14,94,111,.35)}
+.profile-btn:hover{background:var(--brand2)}
+.profile-btn .pi{font-size:15px;line-height:1}
+.profile-btn .pc{background:#fff;color:var(--brand);border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
+.rules-bar{gap:8px;margin:6px 0 10px}

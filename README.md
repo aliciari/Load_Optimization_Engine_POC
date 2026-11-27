@@ -34,9 +34,9 @@ Every option is shown against the truck's **current route**, meaning what it doe
 | Map | Loaded and empty legs and border crossings for the selected plan |
 | Top bar | Data feeds (where every number comes from), What-if (diesel, rates, border waits), Reset |
 
-## Driver constraints
+## Driver Profile
 
-Each truck header has a **⚙ Driver constraints** button. Everything set there is a hard limit: loads and plans that break it are removed before ranking. They appear under *Other loads → Excluded by driver constraints* with the exact reason. Constraints are saved in the browser and cleared by Reset demo.
+Each truck header has a **Driver Profile** button. Everything set there is a hard limit: loads and plans that break it are removed before ranking. They appear under *Other loads → Excluded by the Driver Profile* with the exact reason. Constraints are saved in the browser and cleared by Reset demo.
 
 | Group | Constraints |
 |---|---|

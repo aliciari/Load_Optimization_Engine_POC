@@ -65,7 +65,7 @@ export const REASONS = {
   border_carrier: 'Border: carrier not set up for eManifest/bond',
   cabotage: 'Cabotage: domestic move in a foreign country',
   booked: 'Already booked by another truck',
-  driver_rule: 'Excluded by driver constraints',
+  driver_rule: 'Excluded by the Driver Profile',
   range: 'Too far away to reach',
   timing: 'Can’t make the time windows under hours of service',
   capacity: 'No room alongside the freight on board',
