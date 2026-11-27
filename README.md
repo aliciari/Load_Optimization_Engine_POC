@@ -14,19 +14,17 @@ All data is **simulated**, but built to behave like the real feeds. Swap any JSO
 
 ## What's on screen
 
+The screen is built around one question: **which of these three plans do I book for this truck?**
+
 | Area | What it shows |
 |---|---|
-| Fleet (left) | 10 trucks, trailer fill, best plan $/day, flags (team, Canadian carrier, low cycle, no passport, home time, booked) |
-| Truck header | Location, freight on board, spare weight and feet, HOS clocks, border documents, ELD source |
-| Funnel | "243 loads screened → N feasible plans → 3 to decide on". Click any reason to see which loads it removed and why. |
-| Plan cards | Net per truck-day, route, one-line reason, gross $/mi vs. true net $/mi, badges, conflicts with other trucks, actions |
-| Stops and timing | Every stop with arrival time, appointment window, wait, rate, board, broker credit and days to pay |
-| The math | Revenue → each true cost → value of where the truck ends up → net ÷ truck-days. Includes IFTA fuel tax by state/province. |
-| What would flip it | Rate drop, diesel change, delay, or forecast miss that would make plan 2 win |
-| Add-ons tested | Extra loads the engine tried on each plan, and why they lost |
-| Map + HOS chart | Loaded and empty legs, border crossings, and an hour-by-hour duty chart per driver |
-| What-if | Diesel ±, load board rates ±, border wait × — re-plans the whole fleet |
-| Book / Send | Booking takes the loads off every other truck's board and re-plans the fleet (kept in localStorage). "Agent: negotiate" is a placeholder for step 4. |
+| Fleet (left) | Each truck, where it is, its best $/day, and one flag (team, Canadian, low hours, no passport, booked) |
+| Truck sentence | One line: where the truck is, what's on board, any home-time deadline, and how many loads were checked |
+| 3 plan cards | A plain name ("Wait a day in Atlanta"), net $/day, **"You book"**: the exact loads with pickup time and pay, one reason, and a Book button |
+| Book | A confirmation lists what is booked now (rate confirmation requested) and what is only watched (not posted yet). Booked loads leave every other truck's options and the fleet re-plans. |
+| Detail tabs (selected plan) | **Route** (stops and times) · **Money** (revenue → cost groups → net, every line on demand) · **Driver hours** (hour-by-hour chart) · **What could change** (what flips the ranking, extra loads tried) · **Other loads** (why the other loads were rejected) |
+| Map | Loaded and empty legs and border crossings for the selected plan |
+| Top bar | Data feeds (where every number comes from), What-if (diesel, rates, border waits), Reset |
 
 ## Demo stories (one per truck)
 

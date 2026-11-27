@@ -38,16 +38,14 @@
 
   <section class="work">
     <div id="truckHeader" class="truck-header"></div>
-    <div id="funnel" class="funnel"></div>
     <div id="plans" class="plans"></div>
     <div class="detail">
-      <div class="detail-left">
-        <div id="planDetail"></div>
+      <div class="card detail-main">
+        <div id="detailHead"></div>
+        <div class="tabs" id="tabs"></div>
+        <div id="tabBody"></div>
       </div>
-      <div class="detail-right">
-        <div class="card map-card"><div id="map"></div><div id="mapLegend" class="map-legend"></div></div>
-        <div class="card" id="hosCard"></div>
-      </div>
+      <div class="card map-card"><div id="map"></div><div id="mapLegend" class="map-legend"></div></div>
     </div>
   </section>
 </main>
@@ -58,6 +56,7 @@
     <div id="drawerBody"></div>
   </div>
 </div>
+<div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy"><div class="spinner"></div><div id="busyText">Running the engine…</div></div>
 
