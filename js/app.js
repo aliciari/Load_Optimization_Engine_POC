@@ -111,7 +111,7 @@ function renderTruck() {
       <div class="cr-money"><div><span class="muted">Revenue</span><b>${money(cr.b.revenue)}</b></div><div><span class="muted">Costs</span><b>−${money(cr.b.revenue - cr.b.net)}</b></div><div><span class="muted">Profit</span><b class="${cr.b.net < 0 ? 'neg' : ''}">${money(cr.b.net)}</b></div></div>
     </div>
     <div class="rules-bar"><button class="btn" id="btnRules">⚙ Driver constraints</button>${rulesChips(t.id)}</div>
-    <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · checked ${r.screened} loads → ${r.top.length} options below, each <b>adding loads to the current route</b></div>`;
+    <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · checked ${r.screened} loads → ${r.top.length} option${r.top.length === 1 ? "" : "s"} below, each <b>adding loads to the current route</b></div>`;
   $('#btnRules').onclick = () => openRules(t.id);
   renderPlans(r); renderDetail(r);
 }
