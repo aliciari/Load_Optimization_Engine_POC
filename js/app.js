@@ -69,6 +69,10 @@ function renderFleet() {
       <div class="row"><span class="tloc">${esc(short(t.location))} ${dest}</span>${flag}</div></button>`;
   }).join('');
   $('#fleetSummary').textContent = `${ctx.trucks.length} trucks`;
+  const nb = Object.keys(state.saved.bookedPlans).length, nl = Object.keys(state.saved.booked).length;
+  const wi = state.saved.fuelPct || state.saved.ratePct || state.saved.borderWaitMult !== 1;
+  $('#bookedCount').textContent = nb ? `${nb} truck${nb > 1 ? 's' : ''} booked · ${nl} load${nl === 1 ? '' : 's'}${wi ? ' · what-if on' : ''}` : (wi ? 'What-if settings on' : 'Nothing booked yet');
+  $('#btnReset2').classList.toggle('primary', !!(nb || wi));
   document.querySelectorAll('.tcard').forEach((el) => el.onclick = () => { state.truckId = el.dataset.t; state.planIdx = 0; state.tab = 'route'; renderFleet(); renderTruck(); });
 }
 function flagOf(t) {
@@ -382,10 +386,13 @@ $('#btnWhatIf').onclick = () => {
   };
 };
 
-$('#btnReset').onclick = async () => {
+async function resetDemo() {
   state.saved = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {} }; persist();
-  await rerun('Resetting the demo…'); toast('Demo reset');
-};
+  state.truckId = 'T-101'; state.planIdx = 0; state.tab = 'route'; state.openReason = null;
+  await rerun('Resetting the demo…'); toast('Demo reset — all bookings cleared');
+}
+$('#btnReset').onclick = resetDemo;
+$('#btnReset2').onclick = resetDemo;
 
 // ---------------------------------------------------------------- boot
 (async function boot() {
