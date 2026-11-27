@@ -8,9 +8,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 const state = {
   raw: null, ctx: null, res: null, truckId: 'T-101', planIdx: 0, openReason: null, tab: 'route',
-  saved: { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {} },
+  saved: { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {} },
 };
 try { Object.assign(state.saved, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
+state.saved.constraints ||= {};
 const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state.saved)); } catch (e) { /* ignore */ } };
 
 // ---------------------------------------------------------------- time & formatting
@@ -23,7 +24,7 @@ const cityName = (c) => state.ctx.loc[c].name;
 const short = (c) => state.ctx.loc[c].name.replace(/ \(.*\)/, '');
 const cityJ = (c) => `${short(c)}, ${state.ctx.loc[c].jur}`;
 const num = (v) => Math.round(v).toLocaleString('en-US');
-const REASON_COLORS = { used: '#0b7285', weak: '#67b7c4', timing: '#f59e0b', capacity: '#fb923c', lifo: '#ea580c', range: '#cbd5e1', equipment: '#e2e8f0',
+const REASON_COLORS = { driver_rule: '#0ea5e9', used: '#0b7285', weak: '#67b7c4', timing: '#f59e0b', capacity: '#fb923c', lifo: '#ea580c', range: '#cbd5e1', equipment: '#e2e8f0',
   size: '#fca5a5', border_driver: '#db2777', border_carrier: '#be185d', cabotage: '#a855f7', booked: '#64748b' };
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -62,7 +63,8 @@ function renderFleet() {
   $('#fleetList').innerHTML = ctx.trucks.map((t) => {
     const b = state.res[t.id].top[0];
     const booked = state.saved.bookedPlans[t.id];
-    const flag = booked ? '<span class="tag booked">booked</span>' : flagOf(t);
+    const nr = activeRules(state.saved.constraints[t.id]).length;
+    const flag = booked ? '<span class="tag booked">booked</span>' : nr ? `<span class="tag rules">${nr} rule${nr > 1 ? 's' : ''}</span>` : flagOf(t);
     const dest = t.onboard.length ? `→ ${short(t.onboard[0].to)}` : 'empty';
     return `<button class="tcard ${t.id === state.truckId ? 'sel' : ''}" data-t="${t.id}">
       <div class="row"><span class="tid">${t.id}</span><span class="tbest ${b && b.ev.score < 0 ? 'neg' : ''}">${b ? money(b.ev.score) + '/day' : '—'}</span></div>
@@ -108,7 +110,9 @@ function renderTruck() {
       <div><div class="p-label">Current route — if you book nothing</div><div class="cr-route">${esc(cr.route)}</div><div class="muted">${esc(cr.detail)}</div></div>
       <div class="cr-money"><div><span class="muted">Revenue</span><b>${money(cr.b.revenue)}</b></div><div><span class="muted">Costs</span><b>−${money(cr.b.revenue - cr.b.net)}</b></div><div><span class="muted">Profit</span><b class="${cr.b.net < 0 ? 'neg' : ''}">${money(cr.b.net)}</b></div></div>
     </div>
+    <div class="rules-bar"><button class="btn" id="btnRules">⚙ Driver constraints</button>${rulesChips(t.id)}</div>
     <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · checked ${r.screened} loads → ${r.top.length} options below, each <b>adding loads to the current route</b></div>`;
+  $('#btnRules').onclick = () => openRules(t.id);
   renderPlans(r); renderDetail(r);
 }
 
@@ -278,15 +282,15 @@ function tabChange(r, pl) {
 }
 
 function tabRejected(r) {
-  const order = ['weak', 'timing', 'capacity', 'lifo', 'border_driver', 'border_carrier', 'cabotage', 'size', 'booked', 'range', 'equipment'];
+  const order = ['driver_rule', 'weak', 'timing', 'capacity', 'lifo', 'border_driver', 'border_carrier', 'cabotage', 'size', 'booked', 'range', 'equipment'];
   const chips = order.filter((k) => r.funnel[k]).map((k) => `<button class="freason ${state.openReason === k ? 'on' : ''}" data-k="${k}"><i style="background:${REASON_COLORS[k]}"></i>${REASONS[k]} <b>${r.funnel[k]}</b></button>`).join('');
   let list = '';
   if (state.openReason) {
     const ids = Object.entries(r.reasons).filter(([, v]) => v === state.openReason).map(([id]) => id).slice(0, 40);
     list = `<div class="rejects"><table>${ids.map((id) => { const l = state.ctx.loadById[id];
-      return `<tr><td class="mono">${id}</td><td>${loadLine(l)}</td><td>${l.equipment}${l.partial ? ' · partial' : ''}</td><td>$${(l.rate_usd / l.posted_miles).toFixed(2)}/mi</td><td class="muted">${l.note ? esc(l.note) : ''}</td></tr>`; }).join('')}</table></div>`;
+      return `<tr><td class="mono">${id}</td><td>${loadLine(l)}</td><td>${l.equipment}${l.partial ? ' · partial' : ''}</td><td>$${(l.rate_usd / l.posted_miles).toFixed(2)}/mi</td><td class="muted">${state.openReason === 'driver_rule' && r.ruleDetail[id] ? '<b>' + esc(r.ruleDetail[id]) + '</b>' : l.note ? esc(l.note) : ''}</td></tr>`; }).join('')}</table></div>`;
   }
-  return `<p class="lead">${r.screened} loads checked. Click a reason to see the loads.</p><div class="freasons">${chips}</div>${list}`;
+  return `<p class="lead">${r.screened} loads checked. Click a reason to see the loads.${r.funnel.driver_rule ? ` <b>${r.funnel.driver_rule}</b> were removed by this driver’s constraints.` : ''}</p><div class="freasons">${chips}</div>${list}`;
 }
 
 function tabHours(r, pl) {
@@ -387,12 +391,135 @@ $('#btnWhatIf').onclick = () => {
 };
 
 async function resetDemo() {
-  state.saved = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {} }; persist();
+  state.saved = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {} }; persist();
   state.truckId = 'T-101'; state.planIdx = 0; state.tab = 'route'; state.openReason = null;
   await rerun('Resetting the demo…'); toast('Demo reset — all bookings cleared');
 }
 $('#btnReset').onclick = resetDemo;
 $('#btnReset2').onclick = resetDemo;
+
+// ---------------------------------------------------------------- driver constraints
+const RULE_LABELS = {
+  homeMode: (v, c) => (v === 'none' ? 'No home deadline' : v === 'set' ? `Home in ${short(c.home)} by ${fmtD((Date.parse(c.homeBy) - state.ctx.now) / 3600e3)}` : null),
+  homeHard: () => 'Home time is a must',
+  maxDays: (v) => `Max ${v} days out`,
+  noRestart: () => 'No restart on the road',
+  maxLoads: (v) => `Max ${v} load${v > 1 ? 's' : ''} per plan`,
+  maxStops: (v) => `Max ${v} stops`,
+  maxDeadhead: (v) => `Empty legs ≤ ${v} mi`,
+  maxWait: (v) => `Waits ≤ ${v} h`,
+  noPartials: () => 'No partials',
+  onlyPosted: () => 'Posted loads only',
+  noBorder: () => 'No border crossings',
+  passport: (v) => (v ? 'Has passport' : 'No passport'),
+  fast: (v) => (v ? 'Has FAST card' : 'No FAST card'),
+  avoid: (v) => `Avoid ${v.join(', ')}`,
+  minRpm: (v) => `Loads ≥ $${(+v).toFixed(2)}/mi`,
+  maxWeight: (v) => `Loads ≤ ${num(v)} lb`,
+  excludeCommodities: (v) => `No ${v.join(', ').toLowerCase()}`,
+  minCredit: (v) => `Broker credit ≥ ${v}`,
+  maxDaysToPay: (v) => `Paid within ${v} days`,
+};
+function activeRules(c) {
+  if (!c) return [];
+  return Object.entries(c).filter(([k, v]) => RULE_LABELS[k] && v !== undefined && v !== null && v !== false && v !== '' && !(Array.isArray(v) && !v.length))
+    .map(([k, v]) => RULE_LABELS[k](v, c)).filter(Boolean);
+}
+function rulesChips(tid) {
+  const rs = activeRules(state.saved.constraints[tid]);
+  return rs.length ? rs.map((x) => `<span class="tag rules">${esc(x)}</span>`).join(' ') : '<span class="muted" style="font-size:12px">No constraints set — all legal plans are considered.</span>';
+}
+
+function openRules(tid) {
+  const ctx = state.ctx, t = ctx.trucks.find((x) => x.id === tid);
+  const raw = ctx.raw.fleet.trucks.find((x) => x.id === tid);
+  const c = state.saved.constraints[tid] || {};
+  const d0 = raw.drivers[0];
+  const jurs = Object.keys(ctx.jur).sort((a, b) => (ctx.jur[a].country === ctx.jur[b].country ? a.localeCompare(b) : ctx.jur[a].country === 'US' ? -1 : 1));
+  const comms = [...new Set(ctx.loads.filter((l) => l.equipment === t.equipment).map((l) => l.commodity))].sort();
+  const homeBy = c.homeBy || d0.home_by;
+  const toLocal = (iso) => { if (!iso) return ''; const dt = new Date(Date.parse(iso) - 5 * 3600e3); return dt.toISOString().slice(0, 16); };
+  const cities = Object.values(ctx.loc).sort((a, b) => a.name.localeCompare(b.name));
+  const num_ = (id, label, val, hint, step = 1) => `<label class="f"><span>${label}</span><input type="number" id="${id}" value="${val ?? ''}" step="${step}" placeholder="no limit"><em>${hint}</em></label>`;
+  const chk = (id, label, val, hint) => `<label class="c"><input type="checkbox" id="${id}" ${val ? 'checked' : ''}><span>${label}${hint ? `<em>${hint}</em>` : ''}</span></label>`;
+  $('#modalBox').classList.add('wide');
+  $('#modalBox').innerHTML = `<h3>Driver constraints — ${t.id} · ${esc(raw.drivers.map((x) => x.name).join(' & '))}</h3>
+    <p class="muted">Anything set here is a hard limit: loads and plans that break it are removed before ranking.</p>
+    <div class="rules-grid">
+      <section><h4>Home time</h4>
+        <label class="f"><span>Home deadline</span><select id="rHomeMode">
+          <option value="" ${!c.homeMode ? 'selected' : ''}>From the ELD/HR record${d0.home ? ` (${esc(short(d0.home))})` : ' (none)'}</option>
+          <option value="set" ${c.homeMode === 'set' ? 'selected' : ''}>Set a home and deadline</option>
+          <option value="none" ${c.homeMode === 'none' ? 'selected' : ''}>No home deadline</option></select></label>
+        <div id="rHomeSet" style="display:${c.homeMode === 'set' ? 'block' : 'none'}">
+          <label class="f"><span>Home</span><select id="rHome">${cities.map((x) => `<option value="${x.id}" ${(c.home || d0.home) === x.id ? 'selected' : ''}>${esc(x.name)}, ${x.jur}</option>`).join('')}</select></label>
+          <label class="f"><span>Home by (ET)</span><input type="datetime-local" id="rHomeBy" value="${toLocal(homeBy)}"></label>
+        </div>
+        ${chk('rHomeHard', 'Home time is a must', c.homeHard, 'Otherwise a missed home time is only charged as a cost')}
+      </section>
+      <section><h4>Trip limits</h4>
+        ${num_('rMaxDays', 'Max days out', c.maxDays, 'From now to the last delivery', 0.5)}
+        ${num_('rMaxLoads', 'Max loads per plan', c.maxLoads, '1 to 3')}
+        ${num_('rMaxStops', 'Max stops', c.maxStops, 'Pickups + deliveries')}
+        ${num_('rMaxDeadhead', 'Max empty miles per leg', c.maxDeadhead, 'Deadhead between loads')}
+        ${num_('rMaxWait', 'Max wait at a stop (h)', c.maxWait, 'Early arrival / waiting for a load', 1)}
+        ${chk('rNoRestart', 'No 34-hour restart on the road', c.noRestart)}
+      </section>
+      <section><h4>Documents & border</h4>
+        ${chk('rPassport', 'Passport', c.passport !== undefined ? c.passport : d0.credentials.passport)}
+        ${chk('rFast', 'FAST card', c.fast !== undefined ? c.fast : d0.credentials.fast_card)}
+        ${chk('rNoBorder', 'No border crossings', c.noBorder, 'Even with documents')}
+      </section>
+      <section><h4>Freight</h4>
+        ${num_('rMinRpm', 'Min rate ($/mi)', c.minRpm, 'Each load', 0.05)}
+        ${num_('rMaxWeight', 'Max load weight (lb)', c.maxWeight, `Trailer limit ${num(t.payload_lb)} lb`, 500)}
+        ${chk('rNoPartials', 'No partial / multi-stop loads', c.noPartials)}
+        ${chk('rOnlyPosted', 'Posted loads only (no forecasts)', c.onlyPosted)}
+        <div class="f"><span>Won’t haul</span><div class="chips">${comms.map((x) => `<label class="chipbox"><input type="checkbox" class="rComm" value="${esc(x)}" ${(c.excludeCommodities || []).includes(x) ? 'checked' : ''}>${esc(x)}</label>`).join('')}</div></div>
+      </section>
+      <section><h4>Brokers & payment</h4>
+        ${num_('rMinCredit', 'Min broker credit score', c.minCredit, '0–100')}
+        ${num_('rMaxDtp', 'Paid within (days)', c.maxDaysToPay, 'Broker days to pay')}
+      </section>
+      <section class="span2"><h4>Avoid states / provinces</h4><p class="muted" style="margin:0 0 6px;font-size:12px">The plan can’t pick up, deliver or drive through these.</p>
+        <div class="chips">${jurs.map((j) => `<label class="chipbox ${ctx.jur[j].country === 'CA' ? 'ca' : ''}"><input type="checkbox" class="rAvoid" value="${j}" ${(c.avoid || []).includes(j) ? 'checked' : ''}>${j}</label>`).join('')}</div>
+      </section>
+    </div>
+    <div class="actions" style="margin-top:14px"><button class="btn primary" id="rSave">Save & re-plan</button><button class="btn" id="rClear">Clear all constraints</button><button class="btn" id="rCancel">Cancel</button></div>`;
+  $('#modal').classList.add('open');
+  $('#rHomeMode').onchange = () => { $('#rHomeSet').style.display = $('#rHomeMode').value === 'set' ? 'block' : 'none'; };
+  const close = () => { $('#modal').classList.remove('open'); $('#modalBox').classList.remove('wide'); };
+  $('#rCancel').onclick = close;
+  const apply = async (nc) => {
+    const before = state.res[tid];
+    const was = { n: before.top.length, best: before.top[0] ? before.top[0].ev.score : null };
+    if (Object.keys(nc).length) state.saved.constraints[tid] = nc; else delete state.saved.constraints[tid];
+    persist(); close(); state.truckId = tid; state.planIdx = 0;
+    await rerun('Applying driver constraints and re-planning…');
+    const r = state.res[tid];
+    toast(`${tid}: ${r.funnel.driver_rule || 0} loads removed by constraints · ${r.top.length} option${r.top.length === 1 ? '' : 's'}${r.top[0] ? ` · best ${money(r.top[0].ev.score)}/day` : ''}${was.best !== null ? ` (was ${money(was.best)}/day)` : ''}`);
+  };
+  $('#rClear').onclick = () => apply({});
+  $('#rSave').onclick = () => {
+    const n = (id) => { const v = $(id).value; return v === '' ? undefined : +v; };
+    const nc = {
+      homeMode: $('#rHomeMode').value || undefined,
+      homeHard: $('#rHomeHard').checked || undefined,
+      maxDays: n('#rMaxDays'), maxLoads: n('#rMaxLoads'), maxStops: n('#rMaxStops'), maxDeadhead: n('#rMaxDeadhead'), maxWait: n('#rMaxWait'),
+      noRestart: $('#rNoRestart').checked || undefined, noBorder: $('#rNoBorder').checked || undefined,
+      minRpm: n('#rMinRpm'), maxWeight: n('#rMaxWeight'), noPartials: $('#rNoPartials').checked || undefined, onlyPosted: $('#rOnlyPosted').checked || undefined,
+      minCredit: n('#rMinCredit'), maxDaysToPay: n('#rMaxDtp'),
+      excludeCommodities: [...document.querySelectorAll('.rComm:checked')].map((x) => x.value),
+      avoid: [...document.querySelectorAll('.rAvoid:checked')].map((x) => x.value),
+    };
+    if (nc.homeMode === 'set') { nc.home = $('#rHome').value; nc.homeBy = $('#rHomeBy').value ? $('#rHomeBy').value + ':00-05:00' : null; }
+    if ($('#rPassport').checked !== !!d0.credentials.passport) nc.passport = $('#rPassport').checked;
+    if ($('#rFast').checked !== !!d0.credentials.fast_card) nc.fast = $('#rFast').checked;
+    if (nc.maxLoads) nc.maxLoads = Math.max(1, Math.min(3, nc.maxLoads));
+    for (const k of Object.keys(nc)) if (nc[k] === undefined || (Array.isArray(nc[k]) && !nc[k].length)) delete nc[k];
+    apply(nc);
+  };
+}
 
 // ---------------------------------------------------------------- boot
 (async function boot() {

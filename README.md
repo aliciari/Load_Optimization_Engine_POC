@@ -34,6 +34,21 @@ Every option is shown against the truck's **current route**, meaning what it doe
 | Map | Loaded and empty legs and border crossings for the selected plan |
 | Top bar | Data feeds (where every number comes from), What-if (diesel, rates, border waits), Reset |
 
+## Driver constraints
+
+Each truck header has a **⚙ Driver constraints** button. Everything set there is a hard limit: loads and plans that break it are removed before ranking. They appear under *Other loads → Excluded by driver constraints* with the exact reason. Constraints are saved in the browser and cleared by Reset demo.
+
+| Group | Constraints |
+|---|---|
+| Home time | override home and deadline, or no deadline; "home time is a must" (otherwise a missed home time is only charged as a cost) |
+| Trip limits | max days out, max loads per plan, max stops, max empty miles per leg, max wait at a stop, no 34-hour restart on the road |
+| Documents & border | passport, FAST card, no border crossings |
+| Freight | min $/mi per load, max load weight, no partials, posted loads only (no forecasts), commodities the driver won't haul |
+| Brokers | min credit score, max days to pay |
+| Geography | states/provinces to avoid (pickup, delivery or driving through) |
+
+Demo tip: on T-101, tick *No 34-hour restart on the road*, *Home time is a must* and *Posted loads only*. The Dallas detour and the "wait a day" options disappear, leaving "Atlanta → Kent today".
+
 ## Demo stories (one per truck)
 
 | Truck | Situation | What it shows |
