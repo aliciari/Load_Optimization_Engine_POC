@@ -28,7 +28,7 @@ Every option is also shown against the truck's **current route**, meaning what i
 
 | Area | What it shows |
 |---|---|
-| Fleet (left) | Each truck, where it is, its best $/day, and one flag (team, Canadian, low hours, no passport, booked) |
+| Fleet (left) | 48 trucks **sorted by decision priority** (same urgency as the Dashboard). **Needs a decision**: the 12 trucks with full planning screens, each showing its next deadline and why. **Handled**: booked or rescue assigned. **On schedule**: 36 trucks that are loaded and en route, loading, unloading, on a break, in the shop or on home time, with status and ETA only and no screen |
 | Truck sentence | One line: where the truck is, what's on board, any home-time deadline, and how many loads were checked |
 | 3 plan cards | A plain name ("Wait a day in Atlanta"), net $/day, **"You book"**: the exact loads with pickup time and pay, one reason, and a Book button |
 | Book | A confirmation lists what is booked now (rate confirmation requested) and what is only watched (not posted yet). Booked loads leave every other truck's options and the fleet re-plans. |
@@ -93,6 +93,8 @@ Demo tip: on T-101, tick *No 34-hour restart on the road*, *Home time is a must*
 | T-107 | Flatbed, Houston | Weight is the limit (49,500 lb load rejected) |
 | T-108 | Team, Harrisburg | HOS rarely binds; long runs |
 | T-109 / T-110 | Dallas / Columbus → Atlanta | Baseline, and conflicts with T-101 over the same freight |
+| T-111 | Broken down near Knoxville | Breakdown recovery (see Dashboard) |
+| T-112 | Empty in Indianapolis, home in Joliet by Wed | Short regional choice: a paid load straight home vs. detours via Columbus or St. Louis |
 
 ## Structure
 
@@ -102,7 +104,7 @@ css/app.css
 js/engine.js        the engine (pure JS; runs in browser and Node)
 js/app.js           UI, map, what-if, booking (localStorage)
 data/*.json         simulated feeds (swappable)
-tools/generate_data.py   rebuilds /data (seeded, reproducible)
+tools/generate_data.py   rebuilds /data (seeded, reproducible); calls add_incident.py (T-111 breakdown) and add_extras.py (T-112 + 36 on-schedule trucks)
 tests/run.mjs       runs the engine headless
 vendor/             Leaflet 1.9.4 (map)
 ```
