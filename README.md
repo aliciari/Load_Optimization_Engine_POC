@@ -36,6 +36,13 @@ Every option is also shown against the truck's **current route**, meaning what i
 | Map | Loaded and empty legs and border crossings for the selected plan |
 | Top bar | Data feeds (where every number comes from), What-if (diesel, rates, border waits), Reset |
 
+## Step logs
+
+Every decision screen shows what the engine did, with real counts and timings from the current run:
+- **Dashboard → Engine run:** read ELD and telematics (48 trucks), pulled load boards, loaded routes, fuel and markets, checked incidents, planned the trucks that need decisions (plans simulated / legal), tested rescues, raised tasks.
+- **Planner:** a strip for each truck: ELD ping → load boards → screened → simulated → ranked.
+- **Recovery → How this was decided:** fault alert → trailer located → every truck tested as rescuer → re-planned with the rescue → outside options priced → ranked by cost to the fleet.
+
 ## Dashboard and breakdown recovery
 
 The app opens on the **Dashboard**: what needs the dispatcher's attention, grouped into **Act now / Today / Watch** and sorted against the demo clock. Every task says what's wrong, gives a **Recommended** action and a countdown, and has buttons that either make the decision right there or open the exact screen to make it.

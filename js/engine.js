@@ -467,7 +467,9 @@ function loadStops(l) {
 }
 const cloneStops = (st) => st.map((s) => ({ ...s }));
 
+const now_ = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 export function planTruck(ctx, truck, opts = {}) {
+  const T0 = now_();
   const rules = truck.rules || {};
   const maxLoads = Math.min(opts.maxLoads || 3, rules.maxLoads || 3), beam = opts.beam || 18;
   const maxDeadhead = Math.min(opts.maxDeadhead || 700, rules.maxDeadhead ? rules.maxDeadhead * 1.05 : 700);
@@ -483,6 +485,7 @@ export function planTruck(ctx, truck, opts = {}) {
     if (r === 'driver_rule') ruleDetail[l.id] = ruleBreak(ctx, truck, l);
     if (r) reasons[l.id] = r; else { cands.push(l); reasons[l.id] = 'range'; }
   }
+  const T1 = now_();
   const base = truck.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
   if (truck.committed) base.splice(Math.min(truck.committed.pos, base.length), 0, { ...truck.committed.P }, { ...truck.committed.D });
   // the current route: what the truck does if the dispatcher books nothing
@@ -535,6 +538,7 @@ export function planTruck(ctx, truck, opts = {}) {
     frontier = next.slice(0, beam).map((r) => ({ stops: r.stops, ids: r.ids }));
     if (!frontier.length) break;
   }
+  const T2 = now_();
   const plans = [...all.values()].sort((a, b) => b.ev.score - a.ev.score);
   // top 3 with distinct strategies: each must have a different main (highest-revenue) load
   const mainOf = (pl) => pl.ids.reduce((m, id) => (ctx.loadById[id].rate_usd > ctx.loadById[m].rate_usd ? id : m), pl.ids[0]);
@@ -548,7 +552,8 @@ export function planTruck(ctx, truck, opts = {}) {
   for (const pl of top) for (const id of pl.ids) reasons[id] = 'used';
   const funnel = {};
   for (const r of Object.values(reasons)) funnel[r] = (funnel[r] || 0) + 1;
-  const result = { truck, top, plans, reasons, ruleDetail, funnel, screened: ctx.loads.length, feasiblePlans: plans.length, evals, baseEval };
+  const result = { truck, top, plans, reasons, ruleDetail, funnel, screened: ctx.loads.length, feasiblePlans: plans.length, evals, baseEval,
+    candidates: cands.length, timing: { screen: T1 - T0, simulate: T2 - T1, rank: now_() - T2 } };
   for (const pl of top) {
     pl.why = explain(ctx, truck, pl, top);
     // compare with the current route
