@@ -622,3 +622,4 @@ if __name__ == "__main__":
     dump("fleet.json", dict(carrier=CARRIER, trucks=fleet_json()))
     dump("loads.json", dict(loads=loads)); dump("routes.json", routes)
     print("loads:", len(loads), "routes:", len(routes))
+    import add_incident; add_incident.main()   # breakdown demo (T-111 + incidents.json)

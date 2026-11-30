@@ -1,17 +1,17 @@
 // Load Scenario Planner — dispatcher screen
-import { buildContext, planFleet, money, REASONS, route } from './engine.js';
+import { buildContext, planFleet, planRecovery, money, REASONS, route } from './engine.js';
 
-const FILES = ['meta', 'rules', 'locations', 'jurisdictions', 'markets', 'fleet', 'loads', 'routes'];
+const FILES = ['meta', 'rules', 'locations', 'jurisdictions', 'markets', 'fleet', 'loads', 'routes', 'incidents'];
 const LS_KEY = 'lsp-demo-state-v1';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const state = {
-  raw: null, ctx: null, res: null, truckId: 'T-101', planIdx: 0, openReason: null, tab: 'route',
-  saved: { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {} },
+  raw: null, ctx: null, res: null, truckId: 'T-101', planIdx: 0, openReason: null, tab: 'route', view: 'dashboard', incId: null,
+  saved: { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {}, tasksDone: {}, recovery: {} },
 };
 try { Object.assign(state.saved, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
-state.saved.constraints ||= {};
+state.saved.constraints ||= {}; state.saved.tasksDone ||= {}; state.saved.recovery ||= {};
 const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state.saved)); } catch (e) { /* ignore */ } };
 
 // ---------------------------------------------------------------- time & formatting
@@ -39,6 +39,7 @@ function run() {
   state.ctx = buildContext(state.raw, state.saved);
   const t0 = performance.now();
   state.res = planFleet(state.ctx);
+  state.recovery = (state.raw.incidents ? state.raw.incidents.incidents : []).map((inc) => planRecovery(state.ctx, state.res, inc));
   state.ms = Math.round(performance.now() - t0);
 }
 async function rerun(text) {
@@ -46,6 +47,11 @@ async function rerun(text) {
   await new Promise((r) => setTimeout(r, 30));
   run(); busy(false); render();
 }
+const fmtIn = (h) => {
+  if (h <= 0.05) return 'now';
+  const d = Math.floor(h / 24), hh = Math.floor(h % 24), m = Math.round((h % 1) * 60);
+  return d ? `in ${d} d ${hh} h` : hh ? `in ${hh} h ${m ? m + ' min' : ''}`.trim() : `in ${m} min`;
+};
 
 // ---------------------------------------------------------------- render
 function render() {
@@ -53,8 +59,24 @@ function render() {
   $('#carrierName').textContent = `${ctx.carrier.name} · ${ctx.raw.meta.dataset.split('—')[1].trim()}`;
   $('#clock').textContent = `${fmtT(0)} ET · demo clock`;
   $('#feedCount').textContent = `${ctx.raw.meta.sources.length} data feeds`;
-  renderFleet(); renderTruck();
+  renderFleet(); renderView();
 }
+function renderView() {
+  for (const v of ['dashboard', 'planner', 'recovery']) $(`#view${v[0].toUpperCase() + v.slice(1)}`).style.display = state.view === v ? '' : 'none';
+  document.querySelectorAll('.view').forEach((b) => b.classList.toggle('on', b.dataset.v === state.view || (state.view === 'recovery' && b.dataset.v === 'dashboard')));
+  const open = buildTasks().filter((t) => !t.done && (t.sev === 'critical' || t.sev === 'high')).length;
+  $('#taskBadge').textContent = open || '';
+  if (state.view === 'dashboard') renderDashboard();
+  else if (state.view === 'recovery') renderRecovery();
+  else renderTruck();
+  window.scrollTo(0, 0);
+}
+function go(view, opts = {}) {
+  if (opts.truck) { state.truckId = opts.truck; state.planIdx = 0; state.tab = 'route'; }
+  if (opts.inc) state.incId = opts.inc;
+  state.view = view; renderFleet(); renderView();
+}
+document.querySelectorAll('.view').forEach((b) => b.onclick = () => go(b.dataset.v));
 
 function bestOf(tid) { const r = state.res[tid]; return r.top[0]; }
 
@@ -64,9 +86,10 @@ function renderFleet() {
     const b = state.res[t.id].top[0];
     const booked = state.saved.bookedPlans[t.id];
     const nr = activeRules(state.saved.constraints[t.id]).length;
-    const flag = booked ? '<span class="tag booked">booked</span>' : nr ? `<span class="tag rules">${nr} rule${nr > 1 ? 's' : ''}</span>` : flagOf(t);
+    const recov = t.down && Object.keys(state.saved.recovery).length;
+    const flag = t.down ? (recov ? '<span class="tag good">rescue assigned</span>' : '<span class="tag bad">broken down</span>') : booked ? '<span class="tag booked">booked</span>' : nr ? `<span class="tag rules">${nr} rule${nr > 1 ? 's' : ''}</span>` : flagOf(t);
     const dest = t.tripEnd ? (t.tripEnd.city === t.location ? '· round trip' : `→ ${short(t.tripEnd.city)}`) : (t.onboard.length ? `→ ${short(t.onboard[0].to)}` : 'empty');
-    return `<button class="tcard ${t.id === state.truckId ? 'sel' : ''}" data-t="${t.id}">
+    return `<button class="tcard ${t.id === state.truckId && state.view !== 'dashboard' ? 'sel' : ''} ${t.down ? 'down' : ''}" data-t="${t.id}">
       <div class="row"><span class="tid">${t.id}</span><span class="tbest ${b && b.ev.score < 0 ? 'neg' : ''}">${b ? money(b.ev.score) + '/day' : '—'}</span></div>
       <div class="row"><span class="tloc">${esc(short(t.location))} ${dest}</span>${flag}</div></button>`;
   }).join('');
@@ -75,7 +98,11 @@ function renderFleet() {
   const wi = state.saved.fuelPct || state.saved.ratePct || state.saved.borderWaitMult !== 1;
   $('#bookedCount').textContent = nb ? `${nb} truck${nb > 1 ? 's' : ''} booked · ${nl} load${nl === 1 ? '' : 's'}${wi ? ' · what-if on' : ''}` : (wi ? 'What-if settings on' : 'Nothing booked yet');
   $('#btnReset2').classList.toggle('primary', !!(nb || wi));
-  document.querySelectorAll('.tcard').forEach((el) => el.onclick = () => { state.truckId = el.dataset.t; state.planIdx = 0; state.tab = 'route'; renderFleet(); renderTruck(); });
+  document.querySelectorAll('.tcard').forEach((el) => el.onclick = () => {
+    const t = state.ctx.trucks.find((x) => x.id === el.dataset.t);
+    if (t.down) { const inc = state.recovery.find((r) => r.inc.truck === t.id); state.truckId = t.id; return go('recovery', { inc: inc && inc.inc.id }); }
+    go('planner', { truck: t.id });
+  });
 }
 function flagOf(t) {
   if (t.team) return '<span class="tag info">team</span>';
@@ -102,6 +129,7 @@ function currentRoute(r) {
 }
 function renderTruck() {
   const { ctx } = state;
+  if (state.res[state.truckId].down) state.truckId = ctx.trucks.find((x) => !x.down).id;
   const r = state.res[state.truckId]; const t = r.truck; const d = t.drivers[0];
   const lf = t.onboard.reduce((s, x) => s + x.linear_ft, 0), w = t.onboard.reduce((s, x) => s + x.weight_lb, 0);
   const load = t.onboard.length ? `carrying ${num(w)} lb, ${t.linear_ft - lf} ft of trailer free` : `empty ${esc(t.trailer)}`;
@@ -390,8 +418,8 @@ $('#btnWhatIf').onclick = () => {
 };
 
 async function resetDemo() {
-  state.saved = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {} }; persist();
-  state.truckId = 'T-101'; state.planIdx = 0; state.tab = 'route'; state.openReason = null;
+  state.saved = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {}, tasksDone: {}, recovery: {} }; persist();
+  state.truckId = 'T-101'; state.planIdx = 0; state.tab = 'route'; state.openReason = null; state.view = 'dashboard';
   await rerun('Resetting the demo…'); toast('Demo reset — all bookings cleared');
 }
 $('#btnReset').onclick = resetDemo;
@@ -518,6 +546,232 @@ function openRules(tid) {
     for (const k of Object.keys(nc)) if (nc[k] === undefined || (Array.isArray(nc[k]) && !nc[k].length)) delete nc[k];
     apply(nc);
   };
+}
+
+// ---------------------------------------------------------------- dashboard: time-sensitive tasks
+const SEV = { critical: { label: 'Act now', rank: 0 }, high: { label: 'Urgent', rank: 1 }, medium: { label: 'Today', rank: 2 }, low: { label: 'Watch', rank: 3 } };
+
+function slackOf(pl) {   // hours until the plan's tightest posted pickup can no longer be reached
+  let s = Infinity;
+  for (const st of pl.ev.stops) {
+    if (st.kind !== 'P') continue;
+    const l = state.ctx.loadById[st.id];
+    if (!l || l.status === 'forecast') continue;
+    s = Math.min(s, st.close - st._arrive);
+  }
+  return s === Infinity ? 24 : Math.max(0, s);
+}
+
+function buildTasks() {
+  const ctx = state.ctx, res = state.res, T = [];
+  // 1. breakdowns
+  for (const rc of state.recovery || []) {
+    const inc = rc.inc, assigned = state.saved.recovery[inc.id];
+    const sinceH = -(Date.parse(inc.reported_at) - ctx.now) / 3600e3;
+    T.push({ id: `inc-${inc.id}`, sev: 'critical', icon: '🚨', kind: 'Breakdown', due: 0, done: !!assigned,
+      title: `${inc.truck} broke down near ${cityJ(inc.city)} — load ${inc.load.ref} at risk`,
+      detail: assigned ? `Rescue assigned: ${assigned.label}` : `${inc.summary}. Reported ${Math.round(sinceH * 60)} min ago. ${num(inc.load.weight_lb)} lb for ${inc.load.customer}, due in ${short(inc.load.destination)} by ${fmtD(rc.dClose)}. ${rc.options.filter((o) => o.onTime).length} on-time rescue options.`,
+      action: assigned ? 'View recovery' : 'Plan recovery', go: () => go('recovery', { inc: inc.id }) });
+  }
+  // 2. trucks running empty / idle — find loads
+  const empties = [];
+  for (const t of ctx.trucks) {
+    if (t.down) continue;
+    const r = res[t.id], b = r.baseEval, best = r.top[0];
+    const idle = b && b.miles < 1 && t.tripEnd;
+    if (!b || (!idle && b.emptyMi < 200)) continue;
+    const booked = state.saved.bookedPlans[t.id];
+    const slack = best ? slackOf(best) : 24;
+    const sev = booked ? 'low' : slack < 3 ? 'high' : slack < 12 ? 'medium' : 'low';
+    const what = idle ? `idle in ${short(t.location)} until ${fmtD(t.tripEnd.by)}` : t.onboard.length ? `returning empty ${num(b.emptyMi)} mi to ${short(t.tripEnd ? t.tripEnd.city : b.endCity)} after delivering` : `heading empty ${num(b.emptyMi)} mi to ${short(t.tripEnd.city)}`;
+    empties.push({ t, b, best, slack, loss: -b.net });
+    T.push({ id: `find-${t.id}`, sev, icon: '🚚', kind: idle ? 'Idle truck' : 'Running empty', due: booked ? null : slack, done: !!booked, loss: -b.net,
+      title: `Find loads for ${t.id} — ${what}`,
+      detail: booked ? `Booked: ${booked.name || booked.ids.join(' + ')}` : `Current route ${b.net < 0 ? 'loses' : 'makes'} ${money(Math.abs(b.net))}.${best ? ` Best option: ${planName0(t.id, best)} (+${money(best.vsBase.gain)}). Book before its pickup window closes.` : ' No feasible option yet.'}`,
+      action: booked ? 'View plan' : 'Find loads', go: () => go('planner', { truck: t.id }) });
+  }
+  // 3. two trucks want the same load
+  const seen = new Set();
+  for (const [tid, r] of Object.entries(res)) {
+    const pl = r.top[0]; if (!pl || !pl.conflicts) continue;
+    for (const c of pl.conflicts) {
+      const k = [c.id, tid, c.truck].sort().join('|'); if (seen.has(k)) continue; seen.add(k);
+      const l = ctx.loadById[c.id];
+      T.push({ id: `conf-${k}`, sev: l._pc < 12 ? 'medium' : 'low', icon: '⚖️', kind: 'Conflict', due: Math.max(0, l._pc), done: !!state.saved.booked[c.id],
+        title: `${c.id} ${short(l.origin)} → ${short(l.destination)} is in the plans of ${tid} and ${c.truck}`,
+        detail: `Only one truck can take it. Compare both trucks and book it for the one that gains more.`,
+        action: `Open ${tid}`, go: () => go('planner', { truck: tid }) });
+    }
+  }
+  // 4. drivers low on hours
+  for (const t of ctx.trucks) {
+    if (t.down) continue;
+    const d = t.drivers[0];
+    if (d.hos.cycle_left_h < 10) T.push({ id: `hos-${t.id}`, sev: 'medium', icon: '⏱️', kind: 'Hours of service', due: d.hos.cycle_left_h, done: !!state.saved.tasksDone[`hos-${t.id}`],
+      title: `${t.id}: ${d.name} has ${d.hos.cycle_left_h} h left on the 70-hour cycle`,
+      detail: `Every plan for this truck includes a 34-hour restart. Confirm with the driver where to take it.`,
+      action: 'See plans', go: () => go('planner', { truck: t.id }), canDone: true });
+  }
+  // 5. forecast loads to watch
+  const fc = new Set();
+  for (const r of Object.values(res)) for (const pl of r.top) for (const id of pl.ids) if (ctx.loadById[id].status === 'forecast') fc.add(id);
+  for (const id of fc) {
+    const l = ctx.loadById[id];
+    T.push({ id: `fc-${id}`, sev: 'low', icon: '👀', kind: 'Watch', due: Math.max(0, l._po - 12), done: !!state.saved.tasksDone[`fc-${id}`],
+      title: `Watch for ${id} ${short(l.origin)} → ${short(l.destination)} to post (expected ${fmtT(l._po).split(' ')[0]})`,
+      detail: `${l.forecast.basis}. ${Math.round(l.forecast.confidence * 100)}% confidence. Some plans depend on it.`, action: 'Mark seen', canDone: true });
+  }
+  // 6. eManifest for booked cross-border loads
+  for (const [tid, bp] of Object.entries(state.saved.bookedPlans)) {
+    for (const id of bp.ids) {
+      const l = ctx.loadById[id]; if (!l || !l.cross_border || l.status === 'forecast') continue;
+      T.push({ id: `man-${id}`, sev: 'high', icon: '🛂', kind: 'Border', due: Math.max(0, l._pc - 1), done: !!state.saved.tasksDone[`man-${id}`],
+        title: `File ${l.customs.manifest} for ${id} (${tid})`, detail: `${short(l.origin)} → ${short(l.destination)}. Must be filed at least 1 h before the truck reaches the border. Shipper's broker: ${l.customs.shipper_customs_broker}.`,
+        action: 'Mark filed', canDone: true });
+    }
+  }
+  return T.sort((a, b) => (a.done - b.done) || (SEV[a.sev].rank - SEV[b.sev].rank) || ((a.due ?? 999) - (b.due ?? 999)) || ((b.loss || 0) - (a.loss || 0)));
+}
+function planName0(tid, pl) { const keep = state.truckId; state.truckId = tid; const n = planName(pl); state.truckId = keep; return n; }
+
+function renderDashboard() {
+  const tasks = buildTasks(), open = tasks.filter((t) => !t.done), done = tasks.filter((t) => t.done);
+  const ctx = state.ctx;
+  const unbooked = ctx.trucks.filter((t) => !t.down && !state.saved.bookedPlans[t.id] && state.res[t.id].top[0]);
+  const atStake = unbooked.reduce((s, t) => s + Math.max(0, state.res[t.id].top[0].vsBase.gain), 0);
+  const emptyMi = ctx.trucks.filter((t) => !t.down && !state.saved.bookedPlans[t.id]).reduce((s, t) => s + (state.res[t.id].baseEval ? state.res[t.id].baseEval.emptyMi : 0), 0);
+  const urgent = open.filter((t) => t.sev === 'critical' || t.sev === 'high').length;
+  const row = (t) => `<div class="task ${t.sev} ${t.done ? 'done' : ''}">
+      <div class="t-icon">${t.icon}</div>
+      <div class="t-main"><div class="t-top"><span class="t-kind">${esc(t.kind)}</span><span class="sev ${t.sev}">${t.done ? 'Done' : SEV[t.sev].label}</span>${!t.done && t.due !== null && t.due !== undefined ? `<span class="t-due">${t.sev === 'critical' ? 'respond now' : 'decide ' + fmtIn(t.due)}</span>` : ''}</div>
+        <div class="t-title">${esc(t.title)}</div><div class="t-detail">${esc(t.detail)}</div></div>
+      <div class="t-act">${t.go ? `<button class="btn ${t.done ? '' : 'primary'}" data-task="${t.id}">${esc(t.action)}</button>` : ''}${t.canDone && !t.done ? `<button class="btn link" data-done="${t.id}">${t.go ? 'Mark done' : esc(t.action)}</button>` : ''}</div></div>`;
+  $('#viewDashboard').innerHTML = `
+    <div class="kpis">
+      <div class="kpi ${urgent ? 'alert' : ''}"><span>Need action now</span><b>${urgent}</b><em>${open.length} open tasks</em></div>
+      <div class="kpi"><span>Empty miles if nothing is booked</span><b>${num(emptyMi)}</b><em>${unbooked.length} trucks without a booked plan</em></div>
+      <div class="kpi"><span>Profit at stake</span><b>+${money(atStake)}</b><em>best options vs. current routes</em></div>
+      <div class="kpi"><span>Booked this session</span><b>${Object.keys(state.saved.bookedPlans).length}</b><em>${Object.keys(state.saved.booked).length} loads</em></div>
+    </div>
+    <div class="dash">
+      <div class="card tasks"><h3>Time-sensitive tasks <span class="muted" style="font-weight:400;font-size:13px">· sorted by urgency, demo clock ${fmtT(0)} ET</span></h3>
+        ${open.map(row).join('') || '<p class="muted">All caught up.</p>'}
+        ${done.length ? `<details class="done-list"><summary>Done (${done.length})</summary>${done.map(row).join('')}</details>` : ''}
+      </div>
+      <div class="card map-card"><div id="dashMap"></div><div class="map-legend"><span>● truck</span><span style="color:#dc2626">● breakdown</span><span style="color:#d97706">● running empty</span></div></div>
+    </div>`;
+  document.querySelectorAll('[data-task]').forEach((b) => b.onclick = () => tasks.find((t) => t.id === b.dataset.task).go());
+  document.querySelectorAll('[data-done]').forEach((b) => b.onclick = () => { state.saved.tasksDone[b.dataset.done] = true; persist(); renderView(); });
+  drawDashMap();
+}
+
+let dmap, dlayer;
+function drawDashMap() {
+  if (!window.L) return;
+  const ctx = state.ctx;
+  if (dmap) { dmap.remove(); dmap = null; }
+  dmap = L.map('dashMap').setView([40, -92], 4);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 12 }).addTo(dmap);
+  dlayer = L.layerGroup().addTo(dmap);
+  const pts = [];
+  for (const t of ctx.trucks) {
+    const p = [ctx.loc[t.location].lat, ctx.loc[t.location].lon]; pts.push(p);
+    const b = state.res[t.id].baseEval;
+    const col = t.down ? '#dc2626' : state.saved.bookedPlans[t.id] ? '#0e5e6f' : b && (b.emptyMi > 200 || b.miles < 1) ? '#d97706' : '#64748b';
+    L.circleMarker(p, { radius: t.down ? 9 : 6, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1 }).bindTooltip(`${t.id} · ${short(t.location)}${t.down ? ' · BROKEN DOWN' : ''}`).addTo(dlayer)
+      .on('click', () => (t.down ? go('recovery', { inc: (state.recovery.find((r) => r.inc.truck === t.id) || {}).inc?.id }) : go('planner', { truck: t.id })));
+  }
+  dmap.fitBounds(L.latLngBounds(pts).pad(0.15));
+  setTimeout(() => dmap.invalidateSize(), 60);
+}
+
+// ---------------------------------------------------------------- recovery screen
+function renderRecovery() {
+  const rc = state.recovery.find((r) => r.inc.id === state.incId) || state.recovery[0];
+  if (!rc) { $('#viewRecovery').innerHTML = '<div class="card">No open incidents.</div>'; return; }
+  const ctx = state.ctx, inc = rc.inc, L0 = inc.load, t = ctx.trucks.find((x) => x.id === inc.truck);
+  const assigned = state.saved.recovery[inc.id];
+  const sinceH = -(Date.parse(inc.reported_at) - ctx.now) / 3600e3;
+  const optName = (o) => (o.kind === 'truck' ? `${o.id} — ${o.truck.onboard.length ? `after delivering in ${short(o.truck.onboard[0].to)}` : `empty in ${short(o.truck.location)}`}` : o.name);
+  const how = (o) => o.kind === 'truck'
+    ? `Drives ${num(o.dist)} mi${o.truck.onboard.length ? ` (after its ${short(o.truck.onboard[0].to)} delivery)` : ''}, drops its own trailer, hooks ${L0.ref}, delivers to ${short(L0.destination)}, then finishes its trip in ${short(o.truck.tripEnd ? o.truck.tripEnd.city : o.ev.endCity)}.`
+    : `${o.provider}. ${o.note}.`;
+  const card = (o, i) => {
+    const isA = assigned && assigned.id === o.id;
+    const rows = o.kind === 'truck'
+      ? `<tr><td>Extra cost of its route (miles, fuel, driver, time)</td><td>${money(o.extraCost)}</td></tr>
+         <tr><td>Gives up its best option${o.givesUp ? `: ${esc(planName0(o.id, o.givesUp))}` : ''}</td><td>${money(o.opportunity)}</td></tr>`
+      : `<tr><td>${o.id === 'MOBILE' ? 'Expected cost' : o.id === 'DEALER' ? 'Extra cost' : 'Quoted price'}</td><td>${money(o.extraCost)}</td></tr>`;
+    return `<div class="ropt ${i === 0 && !assigned ? 'best' : ''} ${isA ? 'assigned' : ''}">
+      <div class="r-head"><span class="p-rank">${isA ? 'Assigned' : i === 0 ? 'Recommended' : 'Option ' + (i + 1)}</span>
+        ${o.onTime ? '<span class="tag good">on time</span>' : `<span class="tag bad">${Math.round(o.lateH)} h late</span>`}
+        ${o.kind === 'outside' ? `<span class="tag">${Math.round(o.reliability * 100)}% reliable</span>` : '<span class="tag info">own fleet</span>'}${o.restarts ? '<span class="tag warn">needs restart</span>' : ''}</div>
+      <div class="p-name">${esc(optName(o))}</div>
+      <div class="r-times"><div><span class="muted">At the trailer</span><b>${fmtT(o.atTrailer)}</b></div><div><span class="muted">Arrives in ${esc(short(L0.destination))}</span><b>${fmtT(o.delivered)}</b></div><div><span class="muted">Deadline</span><b>${fmtT(rc.dClose)}</b></div></div>
+      <div class="r-how">${esc(how(o))}</div>
+      <table class="p-money">${rows}${o.latePenalty ? `<tr><td>${o.lateH > 12 ? 'Missed delivery penalty' : 'Late chargeback'}</td><td>${money(o.latePenalty)}</td></tr>` : ''}
+        <tr class="gain ${i === 0 ? '' : 'neg'}"><td>Cost to the fleet</td><td>${money(o.total)}</td></tr></table>
+      <div class="actions">${isA ? '<span class="tag booked">Assigned ✓</span>' : `<button class="btn primary" data-assign="${o.id}">Assign</button>`}${o.kind === 'truck' ? `<button class="btn link" data-open="${o.id}">See ${o.id}'s plans</button>` : ''}</div>
+    </div>`;
+  };
+  const best = rc.options[0];
+  const ownBest = rc.options.find((o) => o.kind === 'truck' && o.onTime);
+  const nearest = rc.options.filter((o) => o.kind === 'truck' && o.onTime && !o.truck.onboard.length).sort((a, b) => a.dist - b.dist)[0];
+  const insight = [best ? `Cheapest on-time option: <b>${esc(optName(best))}</b> at ${money(best.total)}.` : '',
+    ownBest && ownBest !== best ? `Best own truck: <b>${ownBest.id}</b> at ${money(ownBest.total)}.` : '',
+    nearest && nearest !== best && nearest !== ownBest ? `The nearest empty truck that arrives on time, ${nearest.id} (${num(nearest.dist)} mi away), would cost ${money(nearest.total)} because it gives up ${money(nearest.opportunity)} of planned profit.` : ''].filter(Boolean).join(' ');
+  $('#viewRecovery').innerHTML = `
+    <div class="card inc-head">
+      <div class="inc-top"><span class="sev critical">Breakdown</span><span class="muted">${esc(inc.id)} · ${esc(inc.source)} · reported ${fmtT(-sinceH)} (${Math.round(sinceH * 60)} min ago)</span><button class="btn link" id="backDash">← Dashboard</button></div>
+      <div class="th-main"><span class="big">${inc.truck}</span> broke down near <b>${esc(cityJ(inc.city))}</b>: ${esc(inc.summary)}.</div>
+      <div class="muted">${esc(inc.detail)} Fault codes: ${esc((t.telematics.fault_codes || []).join('; '))}. Driver: ${esc(t.drivers[0].name)}.</div>
+      <div class="current">
+        <div><div class="p-label">Load at risk</div><div class="cr-route">${esc(L0.ref)}: ${esc(short(L0.origin))} → ${esc(short(L0.destination))} · ${num(rc.lane.miles)} mi</div>
+          <div class="muted">${esc(L0.commodity)} · ${num(L0.weight_lb)} lb · ${esc(L0.customer)} · delivery window ${fmtT(rc.dOpen)}–${fmtT(rc.dClose)}. ${esc(L0.note)}</div></div>
+        <div class="cr-money"><div><span class="muted">Revenue</span><b>${money(L0.revenue_usd)}</b></div><div><span class="muted">If late</span><b class="neg">−${money(L0.late_penalty_usd)}</b></div><div><span class="muted">If missed</span><b class="neg">−${money(L0.missed_penalty_usd)}</b></div></div>
+      </div>
+      ${assigned ? `<div class="booked-banner"><span>Rescue assigned: <b>${esc(assigned.label)}</b></span><button class="btn" id="unassign">Undo</button></div>` : `<div class="insight">${insight}</div>`}
+    </div>
+    <div class="rgrid">
+      <div class="ropts">${rc.options.slice(0, 6).map(card).join('')}</div>
+      <div class="rside">
+        <div class="card map-card"><div id="recMap"></div></div>
+        <div class="card"><h3>Trucks that can’t help</h3>${rc.infeasible.map((o) => `<div class="cant"><b>${o.id}</b> <span class="muted">${num(o.dist)} mi away</span><div class="muted">${esc(o.why || '')}</div></div>`).join('') || '<p class="muted">Every truck could reach the trailer; late or expensive ones are listed below.</p>'}
+        ${rc.options.length > 6 ? `<details><summary>${rc.options.length - 6} more options (late or expensive)</summary>${rc.options.slice(6).map((o) => `<div class="cant"><b>${esc(optName(o))}</b> <span class="muted">${o.onTime ? 'on time' : Math.round(o.lateH) + ' h late'} · ${money(o.total)}</span></div>`).join('')}</details>` : ''}</div>
+      </div>
+    </div>`;
+  $('#backDash').onclick = () => go('dashboard');
+  if ($('#unassign')) $('#unassign').onclick = () => { delete state.saved.recovery[inc.id]; persist(); renderFleet(); renderView(); };
+  document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => go('planner', { truck: b.dataset.open }));
+  document.querySelectorAll('[data-assign]').forEach((b) => b.onclick = () => {
+    const o = rc.options.find((x) => x.id === b.dataset.assign);
+    state.saved.recovery[inc.id] = { id: o.id, label: `${optName(o)} — delivers ${fmtT(o.delivered)}, cost ${money(o.total)}` };
+    persist(); renderFleet(); renderView();
+    toast(o.kind === 'truck' ? `${o.id} dispatched to Knoxville · driver and customer notified · ETA at the trailer ${fmtT(o.atTrailer)}` : `${o.name} ordered · ETA at the trailer ${fmtT(o.atTrailer)} · customer notified`);
+  });
+  drawRecMap(rc);
+}
+
+let rmap;
+function drawRecMap(rc) {
+  if (!window.L) return;
+  const ctx = state.ctx, P = (c) => [ctx.loc[c].lat, ctx.loc[c].lon];
+  if (rmap) { rmap.remove(); rmap = null; }
+  rmap = L.map('recMap');
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 12 }).addTo(rmap);
+  const site = P(rc.inc.city), dest = P(rc.inc.load.destination);
+  L.polyline([site, dest], { color: '#dc2626', weight: 4 }).bindTooltip(`${rc.inc.load.ref} to ${short(rc.inc.load.destination)}`).addTo(rmap);
+  L.circleMarker(site, { radius: 10, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }).bindTooltip(`${rc.inc.truck} broken down`, { permanent: true, direction: 'right' }).addTo(rmap);
+  L.circleMarker(dest, { radius: 7, color: '#fff', weight: 2, fillColor: '#475569', fillOpacity: 1 }).bindTooltip(short(rc.inc.load.destination)).addTo(rmap);
+  const pts = [site, dest];
+  rc.options.filter((o) => o.kind === 'truck').slice(0, 4).forEach((o, i) => {
+    const from = o.truck.onboard.length ? P(o.truck.onboard[0].to) : P(o.truck.location);
+    L.polyline([P(o.truck.location), from, site], { color: i === 0 ? '#0b7285' : '#94a3b8', weight: 3, dashArray: '6 6' }).addTo(rmap);
+    L.circleMarker(P(o.truck.location), { radius: 7, color: '#fff', weight: 2, fillColor: '#0b7285', fillOpacity: 1 }).bindTooltip(`${o.id} · ${money(o.total)}`, { permanent: i < 2, direction: 'top' }).addTo(rmap);
+    pts.push(P(o.truck.location));
+  });
+  rmap.fitBounds(L.latLngBounds(pts).pad(0.2));
+  setTimeout(() => rmap.invalidateSize(), 60);
 }
 
 // ---------------------------------------------------------------- boot

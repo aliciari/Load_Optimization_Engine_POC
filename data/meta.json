@@ -13,6 +13,13 @@
    "as_of": "2026-11-30T06:54:00-05:00"
   },
   {
+   "feed": "Incidents",
+   "provider": "Telematics fault alerts + driver calls (simulated)",
+   "file": "incidents.json",
+   "what": "breakdowns, load at risk, repair and power-only quotes",
+   "as_of": "2026-11-30T06:42:00-05:00"
+  },
+  {
    "feed": "Load boards",
    "provider": "DAT \u00b7 Truckstop \u00b7 123Loadboard \u00b7 Uber Freight (simulated)",
    "file": "loads.json",

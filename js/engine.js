@@ -596,7 +596,10 @@ function flipAnalysis(ctx, truck, p1, p2) {
 
 export function planFleet(ctx, opts) {
   const res = {};
-  for (const t of ctx.trucks) res[t.id] = planTruck(ctx, t, opts);
+  for (const t of ctx.trucks) {
+    if (t.down) { res[t.id] = { truck: t, down: true, top: [], plans: [], reasons: {}, ruleDetail: {}, funnel: {}, screened: 0, feasiblePlans: 0, evals: 0, baseEval: null, flip: [] }; continue; }
+    res[t.id] = planTruck(ctx, t, opts);
+  }
   // conflicts: the same load in two trucks' top plans
   const claim = {};
   for (const [tid, r] of Object.entries(res)) for (const pl of r.top) for (const id of pl.ids) (claim[id] ||= new Set()).add(tid);
@@ -605,4 +608,82 @@ export function planFleet(ctx, opts) {
     for (const id of pl.ids) for (const other of claim[id]) if (other !== tid) pl.conflicts.push({ id, truck: other });
   }
   return res;
+}
+
+// ---------------------------------------------------------------- breakdown recovery
+// For a broken-down truck with a loaded trailer: who can get the load delivered on time, and at what cost to the fleet?
+// Each fleet truck is simulated as a rescuer (drive to the trailer, drop its own trailer, hook, deliver, then finish its trip),
+// with hours of service, its Driver Profile and its trip end. Cost to the fleet = extra cost of its route + the best option it gives up
+// + late penalty. Outside options (power-only truck, dealer repair, mobile mechanic) are costed from the incident quotes.
+export function planRecovery(ctx, res, inc) {
+  const L = inc.load, hrs = (iso) => (Date.parse(iso) - ctx.now) / H;
+  const dOpen = hrs(L.deliver_open), dClose = hrs(L.deliver_close);
+  const lane = route(ctx, inc.city, L.destination);
+  const rescue = {
+    id: `RESCUE-${L.ref}`, origin: inc.city, destination: L.destination, equipment: 'van', weight_lb: L.weight_lb, linear_ft: L.linear_ft,
+    partial: false, rate_usd: 0, posted_miles: lane.miles, commodity: L.commodity, status: 'posted', cross_border: false,
+    broker: { name: 'Own freight (rescue)', credit_score: 100, days_to_pay: 0 }, shipper_dwell_h: inc.trailer_swap_h, receiver_dwell_h: 1.5,
+    _po: 0, _pc: 1e9, _do: dOpen, _dc: 1e9,
+  };
+  ctx.loadById[rescue.id] = rescue;
+  const P = { kind: 'P', id: rescue.id, city: inc.city, dcity: L.destination, open: 0, close: 1e9, dwell: inc.trailer_swap_h, w: L.weight_lb, lf: L.linear_ft, partial: false };
+  const D = { kind: 'D', id: rescue.id, city: L.destination, open: dOpen, close: 1e9, dwell: 1.5, w: L.weight_lb, lf: L.linear_ft, partial: false };
+  const options = [];
+  const late = (h) => (h <= 0 ? 0 : h > 12 ? L.missed_penalty_usd : L.late_penalty_usd);
+  for (const t of ctx.trucks) {
+    if (t.down) continue;
+    const r = res[t.id];
+    const base = t.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
+    let best = null, fail = null;
+    for (let i = 0; i <= base.length; i++) {
+      const st = cloneStops(base); st.splice(i, 0, { ...P }, { ...D });
+      const ev = evaluatePlan(ctx, t, st);
+      if (!ev.ok) { fail = ev.reason === 'capacity' ? 'trailer is loaded — no room to take the freight' : ev.reason === 'driver_rule' ? `Driver Profile: ${ev.detail}` : ev.detail || REASONS[ev.reason] || ev.reason; continue; }
+      const p = ev.stops.find((x) => x.kind === 'P' && x.id === rescue.id), d = ev.stops.find((x) => x.kind === 'D' && x.id === rescue.id);
+      const lateH = Math.max(0, d._arrive - dClose);
+      const extra = r.baseEval.net - ev.net;
+      const opp = r.top[0] ? Math.max(0, r.top[0].vsBase.gain) : 0;
+      const total = extra + opp + late(lateH);
+      if (!best || total < best.total) best = { ev, p, d, lateH, extra, opp, total };
+    }
+    const dist = Math.round(route(ctx, t.location, inc.city).miles);
+    if (!best) { options.push({ kind: 'truck', id: t.id, truck: t, feasible: false, why: fail, dist }); continue; }
+    const giveUp = r.top[0] ? r.top[0] : null;
+    options.push({
+      kind: 'truck', id: t.id, truck: t, feasible: true, dist, onTime: best.lateH <= 0, lateH: best.lateH,
+      atTrailer: best.p._arrive, delivered: best.d._arrive, extraCost: best.extra, opportunity: best.opp, latePenalty: late(best.lateH),
+      total: best.total, ev: best.ev, givesUp: giveUp, restarts: best.ev.restarts, tripLate: best.ev.home && !best.ev.home.met ? best.ev.home.late : 0,
+    });
+  }
+  // outside options
+  const driveH = lane.miles / ctx.rules.speed_mph;
+  for (const o of inc.outside_options) {
+    if (o.id === 'POWER_ONLY') {
+      const cost = Math.max(o.min_usd, o.rate_usd_mi * lane.miles) + o.dispatch_fee_usd;
+      const arr = Math.max(o.eta_h + inc.trailer_swap_h + driveH, 0);
+      const lh = Math.max(0, arr - dClose);
+      options.push({ kind: 'outside', id: o.id, name: o.name, provider: o.provider, feasible: true, onTime: lh <= 0, lateH: lh, atTrailer: o.eta_h,
+        delivered: arr, extraCost: cost, opportunity: 0, latePenalty: late(lh), total: cost + late(lh), reliability: o.reliability,
+        note: `$${o.rate_usd_mi.toFixed(2)}/mi × ${lane.miles} mi (min $${o.min_usd}) + $${o.dispatch_fee_usd} fee` });
+    } else if (o.id === 'DEALER') {
+      const arr = o.repair_ready_h + driveH;
+      const lh = Math.max(0, arr - dClose);
+      options.push({ kind: 'outside', id: o.id, name: o.name, provider: o.provider, feasible: true, onTime: lh <= 0, lateH: lh, atTrailer: o.repair_ready_h,
+        delivered: arr, extraCost: 0, opportunity: 0, latePenalty: late(lh), total: late(lh), reliability: o.reliability,
+        note: `Repair ($${o.cost_usd.toLocaleString('en-US')}) and tow are needed in every option, so only the delay counts here` });
+    } else if (o.id === 'MOBILE') {
+      const fix = o.eta_h + o.repair_h;
+      const po = inc.outside_options.find((x) => x.id === 'POWER_ONLY');
+      const poCost = Math.max(po.min_usd, po.rate_usd_mi * lane.miles) + po.dispatch_fee_usd;
+      const arrOk = fix + driveH, arrFail = fix + po.eta_h + inc.trailer_swap_h + driveH;
+      const lOk = Math.max(0, arrOk - dClose), lFail = Math.max(0, arrFail - dClose);
+      const exp = o.cost_usd + o.success_prob * late(lOk) + (1 - o.success_prob) * (poCost + late(lFail));
+      options.push({ kind: 'outside', id: o.id, name: o.name, provider: o.provider, feasible: true, onTime: lFail <= 0, lateH: lFail, atTrailer: o.eta_h,
+        delivered: o.success_prob >= 0.5 ? arrOk : arrFail, extraCost: exp, opportunity: 0, latePenalty: 0, total: exp, reliability: o.success_prob,
+        note: `${Math.round(o.success_prob * 100)}% chance the roadside fix works; otherwise a power-only truck is hired ${fix} h later (expected cost)` });
+    }
+  }
+  const ok = options.filter((o) => o.feasible).sort((a, b) => (a.onTime === b.onTime ? a.total - b.total : a.onTime ? -1 : 1));
+  const no = options.filter((o) => !o.feasible).sort((a, b) => a.dist - b.dist);
+  return { inc, rescue, lane, dOpen, dClose, options: ok, infeasible: no, best: ok[0] };
 }

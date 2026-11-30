@@ -36,6 +36,27 @@ Every option is also shown against the truck's **current route**, meaning what i
 | Map | Loaded and empty legs and border crossings for the selected plan |
 | Top bar | Data feeds (where every number comes from), What-if (diesel, rates, border waits), Reset |
 
+## Dashboard and breakdown recovery
+
+The app opens on the **Dashboard**: the dispatcher's time-sensitive tasks, sorted by urgency against the demo clock. Each one has a countdown and a button that goes straight to where it's handled.
+
+| Task | Comes from | Goes to |
+|---|---|---|
+| 🚨 Breakdown: load at risk | `incidents.json` (telematics fault + driver call) | Recovery screen |
+| 🚚 Running empty / idle truck: find loads | current route has 200+ empty miles, or the truck sits idle until its trip end. Ranked by money lost; "decide in" = time left before the best option's pickup window closes | Planner for that truck |
+| ⚖️ Same load in two trucks' plans | top-plan conflicts | Planner |
+| ⏱️ Driver low on weekly hours | HOS clocks | Planner |
+| 👀 Forecast load to watch | loads expected but not posted yet | mark seen |
+| 🛂 eManifest to file | booked cross-border loads | mark filed |
+
+Booking a plan marks that truck's "find loads" task done; assigning a rescue marks the breakdown done.
+
+**Recovery screen (T-111, broken down near Knoxville with a load due in Charlotte):**
+- **Every fleet truck is simulated as the rescuer** with the same engine: hours of service, Driver Profile and trip end. It drives to the trailer, drops its own trailer, hooks the loaded one, delivers, then finishes its trip.
+- **Cost to the fleet** = extra cost of its route + the best option it gives up + a late or missed-delivery penalty.
+- **Outside options:** a power-only truck (quoted), waiting for the dealer repair, or a mobile mechanic (expected cost, with the chance the fix fails).
+- **The answer shown:** a power-only truck ($1,000) is cheapest. T-110, after its Atlanta delivery ($1,579), is the best own truck. The nearest empty truck, T-101, would cost $7,611 because it gives up its Tacoma plan.
+
 ## Driver Profile
 
 Each truck header has a **Driver Profile** button. Everything set there is a hard limit: loads and plans that break it are removed before ranking. They appear under *Other loads → Excluded by the Driver Profile* with the exact reason. Constraints are saved in the browser and cleared by Reset demo.

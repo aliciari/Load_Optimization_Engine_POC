@@ -1,0 +1,61 @@
+{
+ "incidents": [
+  {
+   "id": "INC-2026-1130-01",
+   "type": "breakdown",
+   "truck": "T-111",
+   "city": "KNX",
+   "reported_at": "2026-11-30T06:40:00-05:00",
+   "source": "Samsara fault alert + driver call",
+   "summary": "Engine failure \u2014 tractor towed to dealer, trailer is fine",
+   "detail": "Fuel system failure (SPN 157). Knoxville dealer can't start the repair until Wednesday. The loaded trailer is at the TA truck stop, I-40 exit 398.",
+   "load": {
+    "ref": "TN-4410",
+    "origin": "KNX",
+    "destination": "CLT",
+    "weight_lb": 38000,
+    "linear_ft": 46,
+    "commodity": "Home improvement goods",
+    "deliver_open": "2026-12-01T08:00:00-05:00",
+    "deliver_close": "2026-12-01T20:00:00-05:00",
+    "revenue_usd": 1480,
+    "customer": "Piedmont Home Centers DC",
+    "late_penalty_usd": 750,
+    "missed_penalty_usd": 2500,
+    "note": "Retail replenishment \u2014 chargeback if late, lane at risk if missed"
+   },
+   "trailer_swap_h": 0.75,
+   "outside_options": [
+    {
+     "id": "POWER_ONLY",
+     "name": "Hire a power-only truck",
+     "provider": "Uber Freight Power / DAT power-only (simulated quotes)",
+     "rate_usd_mi": 3.1,
+     "min_usd": 850,
+     "dispatch_fee_usd": 150,
+     "eta_h": 5.0,
+     "reliability": 0.9
+    },
+    {
+     "id": "DEALER",
+     "name": "Wait for the dealer repair",
+     "provider": "Knoxville Freightliner (simulated)",
+     "repair_ready_h": 56,
+     "cost_usd": 3400,
+     "tow_usd": 650,
+     "reliability": 0.75
+    },
+    {
+     "id": "MOBILE",
+     "name": "Mobile mechanic on site",
+     "provider": "Roadside network (simulated)",
+     "eta_h": 4.0,
+     "repair_h": 5.0,
+     "success_prob": 0.35,
+     "cost_usd": 1250,
+     "reliability": 0.35
+    }
+   ]
+  }
+ ]
+}

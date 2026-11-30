@@ -19,6 +19,10 @@
       <div class="sub" id="carrierName">Demo</div>
     </div>
   </div>
+  <nav class="views" id="views">
+    <button class="view on" data-v="dashboard">Dashboard <span class="badge" id="taskBadge"></span></button>
+    <button class="view" data-v="planner">Planner</button>
+  </nav>
   <div class="clock" id="clock"></div>
   <div class="top-actions">
     <button class="chip" id="btnSources" title="Where every number comes from"><span class="dot live"></span><span id="feedCount">Data feeds</span></button>
@@ -40,7 +44,9 @@
     </div>
   </aside>
 
-  <section class="work">
+  <section class="work" id="viewDashboard"></section>
+  <section class="work" id="viewRecovery" style="display:none"></section>
+  <section class="work" id="viewPlanner" style="display:none">
     <div id="truckHeader" class="truck-header"></div>
     <div id="plans" class="plans"></div>
     <div class="detail">
