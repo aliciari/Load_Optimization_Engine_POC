@@ -38,24 +38,32 @@ Every option is also shown against the truck's **current route**, meaning what i
 
 ## Dashboard and breakdown recovery
 
-The app opens on the **Dashboard**: the dispatcher's time-sensitive tasks, sorted by urgency against the demo clock. Each one has a countdown and a button that goes straight to where it's handled.
+The app opens on the **Dashboard**: what needs the dispatcher's attention, grouped into **Act now / Today / Watch** and sorted against the demo clock. Every task says what's wrong, gives a **Recommended** action and a countdown, and has buttons that either make the decision right there or open the exact screen to make it.
 
-| Task | Comes from | Goes to |
+| Task | Recommended action and buttons | Goes to |
 |---|---|---|
-| 🚨 Breakdown: load at risk | `incidents.json` (telematics fault + driver call) | Recovery screen |
-| 🚚 Running empty / idle truck: find loads | current route has 200+ empty miles, or the truck sits idle until its trip end. Ranked by money lost; "decide in" = time left before the best option's pickup window closes | Planner for that truck |
-| ⚖️ Same load in two trucks' plans | top-plan conflicts | Planner |
-| ⏱️ Driver low on weekly hours | HOS clocks | Planner |
-| 👀 Forecast load to watch | loads expected but not posted yet | mark seen |
-| 🛂 eManifest to file | booked cross-border loads | mark filed |
+| 🚨 Breakdown: load at risk | The cheapest on-time rescue · *Compare rescue options* | Recovery screen |
+| 🛟 Rescue in progress (after assigning) | Send the ETA to the customer · *Open T-110's route*, *ETA sent ✓* | Planner → Route tab |
+| 🚚 Running empty / idle truck | The best option and how much better it is than the current route · *Review 3 options*, *Book the best now* (confirmation) | Planner |
+| 🔁 Backhaul after a rescue | Same, for the rescuing truck's new route | Planner |
+| ⚖️ Same load in two trucks' plans | Give it to the truck that gains more · *Book for T-105 (+$1,538)* / *Book for T-109* | booking confirmation |
+| ⏱️ Driver low on weekly hours | Agree the restart location · *See the hours chart* | Planner → Driver hours tab |
+| 👀 Forecast load not posted yet | *What could change for T-101* | Planner → What could change tab |
+| 🛂 eManifest for a booked border load | *Open route*, *Filed ✓* | Planner → Route tab |
 
-Booking a plan marks that truck's "find loads" task done; assigning a rescue marks the breakdown done.
+Tasks close themselves when the decision is made: booking closes the "find loads" task, and assigning a rescue closes the breakdown and opens the rescue-tracking task.
 
-**Recovery screen (T-111, broken down near Knoxville with a load due in Charlotte):**
-- **Every fleet truck is simulated as the rescuer** with the same engine: hours of service, Driver Profile and trip end. It drives to the trailer, drops its own trailer, hooks the loaded one, delivers, then finishes its trip.
-- **Cost to the fleet** = extra cost of its route + the best option it gives up + a late or missed-delivery penalty.
-- **Outside options:** a power-only truck (quoted), waiting for the dealer repair, or a mobile mechanic (expected cost, with the chance the fix fails).
-- **The answer shown:** a power-only truck ($1,000) is cheapest. T-110, after its Atlanta delivery ($1,579), is the best own truck. The nearest empty truck, T-101, would cost $7,611 because it gives up its Tacoma plan.
+**Recovery screen (T-111 broke down near Knoxville, load TN-4410 due in Charlotte by Tue 20:00):**
+- **Every fleet truck is tested as the rescuer.** The engine re-plans it with the rescue built in: deliver what's on board → hook the trailer in Knoxville → deliver in Charlotte → optionally haul more loads → finish its trip on time, all within hours-of-service rules and the Driver Profile.
+- **Cost to the fleet** = the truck's best profit without the rescue − its best profit with it (+ any late penalty). So a truck that can still pick up a backhaul after the rescue is cheap to use.
+- **Outside options:** a power-only truck (quoted), waiting for the dealer repair, or a mobile mechanic (expected cost).
+- **The answer shown:** T-110 after its Atlanta delivery costs **$646**, because it can still reload Charlotte → Columbus afterwards. A power-only truck costs $1,000. The nearest empty truck, T-101, costs $1,770. The dealer repair is a day late.
+
+**Assigning a rescue updates the trucks:**
+- **The rescuing truck gets the rescue as committed freight.** Its current route and every option now include it, with the customer's deadline enforced.
+- **It is re-planned**, so its options become backhauls after the rescue, and any plan it had booked is released.
+- **The broken-down truck shows who has its load.**
+- **Undo** puts everything back.
 
 ## Driver Profile
 

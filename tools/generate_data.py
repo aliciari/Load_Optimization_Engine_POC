@@ -562,6 +562,8 @@ def gen_loads():
     add_load("ATL", "HOU", "flatbed", 48+4, 8, 44000, 48, False, rpm=2.85, board="DAT", commodity="Lumber")
     add_load("CHI", "HOU", "flatbed", 48+2, 8, 45000, 48, False, rpm=2.75, board="DAT", commodity="Steel coils")
     add_load("ATL", "CMH", "van", 24+9, 8, 39000, 50, False, rpm=2.35, board="Truckstop")
+    add_load("CLT", "CMH", "van", 24+11, 16, 39000, 50, False, rpm=2.45, board="DAT", note="Charlotte backhaul to Columbus, Tue evening")
+    add_load("CLT", "CLE", "van", 24+12, 14, 17000, 20, True, rpm=2.70, board="Truckstop", note="Charlotte partial to Cleveland")
     add_load("PIT", "ONT", "van", 2, 6, 40000, 52, False, rpm=2.55, board="DAT", note="Team-friendly: Pittsburgh to the Inland Empire")
     # ---------- background market: loads around every market so the board looks like a real board
     cities = list(L.keys())

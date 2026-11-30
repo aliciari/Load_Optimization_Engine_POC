@@ -35,13 +35,48 @@ export function buildContext(raw, overrides = {}) {
     t._homeBy = t.tripEnd ? t.tripEnd.by : null;
     return t;
   });
-  return {
+  const ctx = {
     raw, o, now, loads, trucks,
     loadById: Object.fromEntries(loads.map((l) => [l.id, l])),
     loc: raw.locations.locations, crossings: raw.locations.crossings,
     jur: raw.jurisdictions, mk: raw.markets, rules: raw.rules, carrier: raw.fleet.carrier,
     routes: raw.routes,
   };
+  // rescues already assigned to a fleet truck become committed freight on that truck
+  for (const inc of (raw.incidents ? raw.incidents.incidents : [])) {
+    const a = (o.recovery || {})[inc.id];
+    if (!a || a.kind !== 'truck') continue;
+    const t = trucks.find((x) => x.id === a.id);
+    if (!t) continue;
+    const rs = makeRescue(ctx, inc);
+    // committed: the rescue must still reach the customer by the deadline (or by the ETA promised at assignment, if later)
+    const dueBy = Math.max(rs.dClose, (a.delivered || 0) + 0.5);
+    t.committed = { incId: inc.id, pos: a.pos || 0, P: { ...rs.P, committed: true }, D: { ...rs.D, committed: true, close: dueBy }, ref: inc.load.ref, from: inc.truck, dueBy };
+    const broken = trucks.find((x) => x.id === inc.truck);
+    if (broken) broken.rescuedBy = a.id;
+  }
+  for (const inc of (raw.incidents ? raw.incidents.incidents : [])) {
+    const a = (o.recovery || {})[inc.id];
+    if (a && a.kind !== 'truck') { const broken = trucks.find((x) => x.id === inc.truck); if (broken) broken.rescuedBy = a.label || 'outside carrier'; }
+  }
+  return ctx;
+}
+
+// the broken-down truck's load as a pickup/delivery any rescuer can take (revenue stays with the original load)
+export function makeRescue(ctx, inc) {
+  const L = inc.load, hrs = (iso) => (Date.parse(iso) - ctx.now) / H;
+  const dOpen = hrs(L.deliver_open), dClose = hrs(L.deliver_close);
+  const lane = route(ctx, inc.city, L.destination);
+  const id = `RESCUE-${L.ref}`;
+  if (!ctx.loadById[id]) ctx.loadById[id] = {
+    id, origin: inc.city, destination: L.destination, equipment: 'van', weight_lb: L.weight_lb, linear_ft: L.linear_ft,
+    partial: false, rate_usd: 0, posted_miles: lane.miles, commodity: L.commodity, status: 'posted', cross_border: false, rescue: true,
+    broker: { name: 'Own freight (rescue)', credit_score: 100, days_to_pay: 0 }, shipper_dwell_h: inc.trailer_swap_h, receiver_dwell_h: 1.5,
+    _po: 0, _pc: 1e9, _do: dOpen, _dc: 1e9, rescueFor: inc.truck, deadline: dClose,
+  };
+  const P = { kind: 'P', id, city: inc.city, dcity: L.destination, open: 0, close: 1e9, dwell: inc.trailer_swap_h, w: L.weight_lb, lf: L.linear_ft, partial: false };
+  const D = { kind: 'D', id, city: L.destination, open: dOpen, close: 1e9, dwell: 1.5, w: L.weight_lb, lf: L.linear_ft, partial: false };
+  return { id, P, D, lane, dOpen, dClose };
 }
 
 // ---------------------------------------------------------------- geography
@@ -449,6 +484,7 @@ export function planTruck(ctx, truck, opts = {}) {
     if (r) reasons[l.id] = r; else { cands.push(l); reasons[l.id] = 'range'; }
   }
   const base = truck.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
+  if (truck.committed) base.splice(Math.min(truck.committed.pos, base.length), 0, { ...truck.committed.P }, { ...truck.committed.D });
   // the current route: what the truck does if the dispatcher books nothing
   // if the truck is already where it must finish, the current route is to sit idle until the deadline
   const baseIn = cloneStops(base);
@@ -616,23 +652,15 @@ export function planFleet(ctx, opts) {
 // with hours of service, its Driver Profile and its trip end. Cost to the fleet = extra cost of its route + the best option it gives up
 // + late penalty. Outside options (power-only truck, dealer repair, mobile mechanic) are costed from the incident quotes.
 export function planRecovery(ctx, res, inc) {
-  const L = inc.load, hrs = (iso) => (Date.parse(iso) - ctx.now) / H;
-  const dOpen = hrs(L.deliver_open), dClose = hrs(L.deliver_close);
-  const lane = route(ctx, inc.city, L.destination);
-  const rescue = {
-    id: `RESCUE-${L.ref}`, origin: inc.city, destination: L.destination, equipment: 'van', weight_lb: L.weight_lb, linear_ft: L.linear_ft,
-    partial: false, rate_usd: 0, posted_miles: lane.miles, commodity: L.commodity, status: 'posted', cross_border: false,
-    broker: { name: 'Own freight (rescue)', credit_score: 100, days_to_pay: 0 }, shipper_dwell_h: inc.trailer_swap_h, receiver_dwell_h: 1.5,
-    _po: 0, _pc: 1e9, _do: dOpen, _dc: 1e9,
-  };
-  ctx.loadById[rescue.id] = rescue;
-  const P = { kind: 'P', id: rescue.id, city: inc.city, dcity: L.destination, open: 0, close: 1e9, dwell: inc.trailer_swap_h, w: L.weight_lb, lf: L.linear_ft, partial: false };
-  const D = { kind: 'D', id: rescue.id, city: L.destination, open: dOpen, close: 1e9, dwell: 1.5, w: L.weight_lb, lf: L.linear_ft, partial: false };
+  const L = inc.load;
+  const rs = makeRescue(ctx, inc);
+  const rescue = ctx.loadById[rs.id], lane = rs.lane, dOpen = rs.dOpen, dClose = rs.dClose, P = rs.P, D = rs.D;
   const options = [];
   const late = (h) => (h <= 0 ? 0 : h > 12 ? L.missed_penalty_usd : L.late_penalty_usd);
   for (const t of ctx.trucks) {
     if (t.down) continue;
     const r = res[t.id];
+    if (t.committed) { if (t.committed.incId !== inc.id) options.push({ kind: 'truck', id: t.id, truck: t, feasible: false, why: `already assigned to rescue ${t.committed.ref}`, dist: Math.round(route(ctx, t.location, inc.city).miles) }); continue; }
     const base = t.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
     let best = null, fail = null;
     for (let i = 0; i <= base.length; i++) {
@@ -644,7 +672,7 @@ export function planRecovery(ctx, res, inc) {
       const extra = r.baseEval.net - ev.net;
       const opp = r.top[0] ? Math.max(0, r.top[0].vsBase.gain) : 0;
       const total = extra + opp + late(lateH);
-      if (!best || total < best.total) best = { ev, p, d, lateH, extra, opp, total };
+      if (!best || total < best.total) best = { ev, p, d, lateH, extra, opp, total, pos: i };
     }
     const dist = Math.round(route(ctx, t.location, inc.city).miles);
     if (!best) { options.push({ kind: 'truck', id: t.id, truck: t, feasible: false, why: fail, dist }); continue; }
@@ -652,8 +680,27 @@ export function planRecovery(ctx, res, inc) {
     options.push({
       kind: 'truck', id: t.id, truck: t, feasible: true, dist, onTime: best.lateH <= 0, lateH: best.lateH,
       atTrailer: best.p._arrive, delivered: best.d._arrive, extraCost: best.extra, opportunity: best.opp, latePenalty: late(best.lateH),
-      total: best.total, ev: best.ev, givesUp: giveUp, restarts: best.ev.restarts, tripLate: best.ev.home && !best.ev.home.met ? best.ev.home.late : 0,
+      total: best.total, ev: best.ev, givesUp: giveUp, pos: best.pos, restarts: best.ev.restarts, tripLate: best.ev.home && !best.ev.home.met ? best.ev.home.late : 0,
     });
+  }
+  // refine each fleet option: re-plan the truck WITH the rescue committed, so loads it can still do after the rescue count.
+  // cost to the fleet = its best profit without the rescue − its best profit with it (+ late penalty)
+  const bestNet = (r) => {
+    let b = { net: r.baseEval.net, pl: null };
+    for (const p of r.plans) if (p.ev.net > b.net) b = { net: p.ev.net, pl: p };
+    return b;
+  };
+  for (const o of options) {
+    if (o.kind !== 'truck' || !o.feasible) continue;
+    const t = o.truck;
+    const tc = { ...t, committed: { incId: inc.id, pos: o.pos, P: { ...P, committed: true }, D: { ...D, committed: true, close: Math.max(dClose, o.delivered + 0.5) }, ref: L.ref, from: inc.truck } };
+    const pr = planTruck(ctx, tc, { beam: 10, maxLoads: 2 });
+    const without = bestNet(res[t.id]), withR = bestNet(pr);
+    o.before = { net: without.net, ev: without.pl ? without.pl.ev : res[t.id].baseEval, ids: without.pl ? without.pl.ids : [] };
+    o.after = { net: withR.net, ev: withR.pl ? withR.pl.ev : pr.baseEval, ids: withR.pl ? withR.pl.ids : [] };
+    o.extraCost = res[t.id].baseEval.net - pr.baseEval.net;              // route change alone
+    o.opportunity = (without.net - withR.net) - o.extraCost;               // change in the loads it can haul
+    o.total = without.net - withR.net + o.latePenalty;
   }
   // outside options
   const driveH = lane.miles / ctx.rules.speed_mph;
@@ -685,5 +732,6 @@ export function planRecovery(ctx, res, inc) {
   }
   const ok = options.filter((o) => o.feasible).sort((a, b) => (a.onTime === b.onTime ? a.total - b.total : a.onTime ? -1 : 1));
   const no = options.filter((o) => !o.feasible).sort((a, b) => a.dist - b.dist);
-  return { inc, rescue, lane, dOpen, dClose, options: ok, infeasible: no, best: ok[0] };
+  const assignedTruck = ctx.trucks.find((t) => t.committed && t.committed.incId === inc.id);
+  return { inc, rescue, lane, dOpen, dClose, options: ok, infeasible: no, best: ok[0], assignedTruck: assignedTruck ? assignedTruck.id : null };
 }
