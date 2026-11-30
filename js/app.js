@@ -649,7 +649,7 @@ function buildTasks() {
       const pA = r.top.find((p) => p.ids.includes(c.id)), pB = res[c.truck].top.find((p) => p.ids.includes(c.id));
       if (!pA || !pB) continue;
       const [w, lo] = pA.vsBase.gain >= pB.vsBase.gain ? [[tid, pA], [c.truck, pB]] : [[c.truck, pB], [tid, pA]];
-      T.push({ id: `conf-${k}`, trucks: [tid, c.truck], sev: l._pc < 12 ? 'medium' : 'low', icon: '⚖️', kind: 'Same load, two trucks', due: Math.max(0, l._pc), done: !!state.saved.booked[c.id],
+      T.push({ id: `conf-${k}`, trucks: [tid, c.truck], sev: l._pc < 12 ? 'medium' : 'low', icon: '⚖️', kind: 'Same load, two trucks', due: Math.max(0, l._pc), done: !!state.saved.booked[c.id] || !!state.saved.bookedPlans[tid] || !!state.saved.bookedPlans[c.truck],
         title: `${c.id} ${short(l.origin)} → ${short(l.destination)} is in the plans of ${w[0]} and ${lo[0]}`,
         why: `Only one truck can take it. ${w[0]} gains ${money(w[1].vsBase.gain)} with it, ${lo[0]} gains ${money(lo[1].vsBase.gain)}. The other truck is re-planned after booking.`,
         rec: `Give it to ${w[0]}`,
