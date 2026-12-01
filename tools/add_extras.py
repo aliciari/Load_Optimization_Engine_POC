@@ -76,6 +76,25 @@ def main():
             bg.append({"id": f"T-{112 + i}", "equipment": equip, "location": o, "destination": d, "kind": kind, "status": status, "detail": detail,
                        "next_event": iso(eta), "driver": names[(i - 1) % len(names)], "division": "CA" if locs[o]["country"] == "CA" else "US"})
     fleet["on_schedule"] = bg
+    # dispatcher notes and operational groups, as they appear in the TMS driver screen
+    DRIVER_NOTES = {
+      "T-101": ("S-LH-USA", "Going home to Tacoma, needs to be home Mon 7th by 18:00. Has passport."),
+      "T-102": ("S-LH-USA", "No Montreal deliveries. Posted loads only, doesn't like waiting on forecasts."),
+      "T-103": ("Dedicated", "Home in Moncton Thu. No restarts on the road."),
+      "T-104": ("S-LH-USA", "No passport. Max 2 days out this week."),
+      "T-105": ("Dedicated", "Low on hours, wants the restart at home in Memphis."),
+      "T-106": ("S-LH-USA", "Won't haul frozen poultry."),
+      "T-107": ("Dedicated", "No tarping over 45,000 lb."),
+      "T-108": ("S-LH-USA", "Team. Must be in Ontario CA Fri for the dedicated pickup."),
+      "T-109": ("P&D", "Working local 12/01-12/04, home nightly."),
+      "T-110": ("Dedicated", "Back in Columbus by Fri."),
+      "T-111": ("Dedicated", "Truck at Knoxville dealer."),
+      "T-112": ("P&D", "Home in Joliet Wed by 18:00. Available from 09:00 today."),
+    }
+    for t in fleet["trucks"]:
+        g, n = DRIVER_NOTES.get(t["id"], ("S-LH-USA", ""))
+        for d in t["drivers"]:
+            d["operational_group"] = g; d["dispatch_note"] = n
     json.dump(fleet, open(os.path.join(D, "fleet.json"), "w"), indent=1)
     json.dump(loads, open(os.path.join(D, "loads.json"), "w"), indent=1)
     print("trucks with decisions:", len(fleet["trucks"]), "on schedule:", len(bg))

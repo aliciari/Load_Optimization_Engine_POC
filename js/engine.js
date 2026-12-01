@@ -315,6 +315,8 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
   const cp = ctx.carrier.cost_profile;
   const startCountry = ctx.loc[truck.location].country;
   const sim = new HosSim(ctx, truck, startCountry);
+  // driver not available yet (Driver Profile "available from"): the truck can't start before then
+  if (truck.rules && truck.rules.availableFrom > 0) sim.offDuty(truck.rules.availableFrom, 'Driver not available yet');
   let at = truck.location;
   let weight = truck.onboard.reduce((s, x) => s + x.weight_lb, 0);
   const jurMiles = {}, jurGal = {};

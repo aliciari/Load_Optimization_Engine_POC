@@ -67,12 +67,13 @@ function render() {
   renderFleet(); renderView();
 }
 function renderView() {
-  for (const v of ['dashboard', 'planner', 'recovery']) $(`#view${v[0].toUpperCase() + v.slice(1)}`).style.display = state.view === v ? '' : 'none';
+  for (const v of ['dashboard', 'planner', 'recovery', 'boards']) $(`#view${v[0].toUpperCase() + v.slice(1)}`).style.display = state.view === v ? '' : 'none';
   document.querySelectorAll('.view').forEach((b) => b.classList.toggle('on', b.dataset.v === state.view || (state.view === 'recovery' && b.dataset.v === 'dashboard')));
   const open = buildTasks().filter((t) => !t.done && (t.sev === 'critical' || t.sev === 'high')).length;
   $('#taskBadge').textContent = open || '';
   if (state.view === 'dashboard') renderDashboard();
   else if (state.view === 'recovery') renderRecovery();
+  else if (state.view === 'boards') renderBoards();
   else renderTruck();
   window.scrollTo(0, 0);
 }
@@ -172,6 +173,7 @@ function renderTruck() {
       <div class="cr-money"><div><span class="muted">Revenue</span><b>${money(cr.b.revenue)}</b></div><div><span class="muted">Costs</span><b>−${money(cr.b.revenue - cr.b.net)}</b></div><div><span class="muted">Profit</span><b class="${cr.b.net < 0 ? 'neg' : ''}">${money(cr.b.net)}</b></div></div>
     </div>
     ${t.committed ? `<div class="committed">🛟 <b>Committed rescue:</b> pick up ${esc(t.committed.ref)} for ${t.committed.from} in ${esc(cityJ(t.committed.P.city))}, deliver in ${esc(cityJ(t.committed.D.city))} by ${fmtD(t.committed.dueBy)}. It's part of the current route and every option below. <span class="muted">The load's revenue stays with ${t.committed.from}'s original trip, so this truck's own profit looks lower.</span></div>` : ''}
+    ${(state.saved.constraints[t.id] || {}).notes ?? d.dispatch_note ? `<div class="dnote">📝 <b>${esc(d.operational_group || '')}</b> · ${esc((state.saved.constraints[t.id] || {}).notes ?? d.dispatch_note)}</div>` : ''}
     <div class="rules-bar"><button class="btn profile-btn" id="btnRules"><span class="pi">👤</span> Driver Profile${activeRules(state.saved.constraints[t.id]).length ? ` <span class="pc">${activeRules(state.saved.constraints[t.id]).length}</span>` : ''}</button>${rulesChips(t.id)}</div>
     ${plannerStrip(r)}
     <div class="th-sub muted">${t.team ? 'Team drivers' : esc(d.name)} · ${d.hos.drive_left_h} h driving left today · ${d.hos.cycle_left_h} h left this week · options below add loads to the current route${te ? ` and finish in ${esc(short(te.city))}` : ''}</div>`;
@@ -471,11 +473,67 @@ async function resetDemo() {
 $('#btnReset').onclick = resetDemo;
 $('#btnReset2').onclick = resetDemo;
 
+// ---------------------------------------------------------------- load boards (US routes)
+const BOARD_INFO = {
+  DAT: { api: 'DAT One API', color: '#1d4ed8' }, Truckstop: { api: 'Truckstop Load Board API', color: '#ea580c' },
+  '123Loadboard': { api: '123Loadboard API', color: '#16a34a' }, 'Uber Freight': { api: 'Uber Freight Carrier Bidding API', color: '#111827' },
+};
+state.bf = { region: 'us', equip: 'all', q: '' };
+function regionOf(l) {
+  const oc = state.ctx.loc[l.origin].country, dc = state.ctx.loc[l.destination].country;
+  return oc !== dc ? 'cross' : oc === 'US' ? 'us' : 'ca';
+}
+function renderBoards() {
+  const ctx = state.ctx, bf = state.bf;
+  const used = {}, fits = {};
+  for (const [tid, r] of Object.entries(state.res)) {
+    for (const pl of r.top) for (const id of pl.ids) (used[id] ||= new Set()).add(tid);
+    for (const [id, why] of Object.entries(r.reasons || {})) if (why === 'weak') (fits[id] ||= new Set()).add(tid);
+  }
+  const posted = ctx.loads.filter((l) => l.status !== 'forecast');
+  const boards = Object.keys(BOARD_INFO).map((b) => {
+    const ls = posted.filter((l) => l.source === b);
+    const last = ls.reduce((m, l) => Math.max(m, Date.parse(l.posted_at)), 0);
+    return { b, n: ls.length, us: ls.filter((l) => regionOf(l) !== 'ca').length, used: ls.filter((l) => used[l.id]).length, last: (last - ctx.now) / 3600e3, ms: (state.fetchMs.loads || 0) * (ls.length / posted.length) };
+  });
+  const rows = posted.filter((l) => (bf.region === 'all' || (bf.region === 'us' ? regionOf(l) !== 'ca' : regionOf(l) === bf.region)) && (bf.equip === 'all' || l.equipment === bf.equip)
+      && (!bf.q || `${l.id} ${cityJ(l.origin)} ${cityJ(l.destination)} ${l.broker.name} ${l.commodity}`.toLowerCase().includes(bf.q.toLowerCase())))
+    .sort((a, b) => (used[b.id] ? 1 : 0) - (used[a.id] ? 1 : 0) || (fits[b.id] ? 1 : 0) - (fits[a.id] ? 1 : 0) || a._po - b._po);
+  const tag = (l) => ({ us: '<span class="pill">US</span>', cross: '<span class="pill soon">US ⇄ CA</span>', ca: '<span class="pill">CA</span>' })[regionOf(l)];
+  const truckCell = (l) => used[l.id] ? [...used[l.id]].map((t) => `<button class="btn sm primary" data-tr="${t}">${t}</button>`).join(' ')
+    : fits[l.id] ? `<span class="muted small">fits ${[...fits[l.id]].slice(0, 3).join(', ')}</span>` : '<span class="muted small">—</span>';
+  $('#viewBoards').innerHTML = `
+    <div class="boards">${boards.map((x) => `<div class="card board"><div class="bd-h"><i style="background:${BOARD_INFO[x.b].color}"></i><b>${x.b}</b><span class="pill ok">connected</span></div>
+      <div class="muted small">${BOARD_INFO[x.b].api} (simulated)</div>
+      <div class="bd-n"><div><b>${x.n}</b><span>loads</span></div><div><b>${x.us}</b><span>US / cross-border</span></div><div><b>${x.used}</b><span>in plans</span></div></div>
+      <div class="muted small">last post ${fmtT(x.last)} · synced ${fmtMs(x.ms)}</div></div>`).join('')}</div>
+    <div class="card">
+      <div class="card-h"><h3>Loads</h3><span class="muted">${rows.length} shown · loads already in a truck's top plans first</span></div>
+      <div class="bfilters">
+        ${[['us', 'US routes (US + cross-border)'], ['cross', 'Cross-border only'], ['ca', 'Canada'], ['all', 'All']].map(([k, v]) => `<button class="seg ${bf.region === k ? 'on' : ''}" data-reg="${k}">${v}</button>`).join('')}
+        <select id="bEquip">${['all', 'van', 'reefer', 'flatbed'].map((e) => `<option ${bf.equip === e ? 'selected' : ''} value="${e}">${e === 'all' ? 'All equipment' : e}</option>`).join('')}</select>
+        <input id="bQ" placeholder="Search city, broker, load…" value="${esc(bf.q)}">
+      </div>
+      <div class="btable2"><table>
+        <tr><th>Load</th><th>Board</th><th>Lane</th><th></th><th>Pickup</th><th>Equip.</th><th>Weight</th><th class="r">Rate</th><th class="r">$/mi</th><th>Broker</th><th>Truck</th></tr>
+        ${rows.slice(0, 120).map((l) => `<tr class="${used[l.id] ? 'inplan' : ''}"><td class="mono">${l.id}</td><td><i class="bdot" style="background:${BOARD_INFO[l.source].color}"></i>${esc(l.source)}</td>
+          <td>${esc(cityJ(l.origin))} → ${esc(cityJ(l.destination))}<div class="muted small">${num(l.posted_miles)} mi${l.partial ? ' · partial' : ''}</div></td><td>${tag(l)}</td>
+          <td>${fmtT(l._po)}</td><td>${l.equipment}</td><td>${num(l.weight_lb)}</td><td class="r">${money(l.rate_usd)}</td><td class="r">$${(l.rate_usd / l.posted_miles).toFixed(2)}</td>
+          <td>${esc(l.broker.name)}<div class="muted small">credit ${l.broker.credit_score} · pays ${l.broker.days_to_pay} d</div></td><td>${truckCell(l)}</td></tr>`).join('')}
+      </table></div>
+    </div>`;
+  document.querySelectorAll('[data-reg]').forEach((b) => b.onclick = () => { bf.region = b.dataset.reg; renderBoards(); });
+  $('#bEquip').onchange = (e) => { bf.equip = e.target.value; renderBoards(); };
+  $('#bQ').onchange = (e) => { bf.q = e.target.value; renderBoards(); };
+  document.querySelectorAll('[data-tr]').forEach((b) => b.onclick = () => go('planner', { truck: b.dataset.tr }));
+}
+
 // ---------------------------------------------------------------- driver constraints
 const RULE_LABELS = {
   homeMode: (v, c) => (v === 'none' ? 'Open trip end' : v === 'set' ? `Finish in ${short(c.home)} by ${fmtD((Date.parse(c.homeBy) - state.ctx.now) / 3600e3)}` : null),
   homeHard: () => 'Trip-end deadline is a must',
   maxDays: (v) => `Max ${v} days out`,
+  availableFrom: (v) => `Available from ${fmtT(v)}`,
   noRestart: () => 'No restart on the road',
   maxLoads: (v) => `Max ${v} load${v > 1 ? 's' : ''} per plan`,
   maxStops: (v) => `Max ${v} stops`,
@@ -491,8 +549,39 @@ const RULE_LABELS = {
   maxWeight: (v) => `Loads ≤ ${num(v)} lb`,
   excludeCommodities: (v) => `No ${v.join(', ').toLowerCase()}`,
   minCredit: (v) => `Broker credit ≥ ${v}`,
+  notes: () => null,
   maxDaysToPay: (v) => `Paid within ${v} days`,
 };
+// reads TMS-style dispatcher notes and suggests Driver Profile constraints
+// (rule-based for the demo; in production a language model would read any wording)
+function readNotes(text, t) {
+  const ctx = state.ctx, out = [];
+  const set = (id, v) => () => { const el = $(id); if (el.type === 'checkbox') el.checked = v; else el.value = v; (el.closest('label') || el).classList.add('flash'); };
+  const add = (label, from, fn) => out.push({ label, from, apply: fn });
+  const T = text || '';
+  let m;
+  if (/no passport/i.test(T)) add('No passport → no border loads', 'no passport', () => { set('#rPassport', false)(); set('#rFast', false)(); });
+  else if (/has (a )?passport/i.test(T)) add('Has passport', 'has passport', set('#rPassport', true));
+  if (/no restarts?( on the road)?/i.test(T)) add('No 34-hour restart on the road', T.match(/no restarts?( on the road)?/i)[0], set('#rNoRestart', true));
+  if ((m = T.match(/wants the restart at home/i))) add('No restart on the road (restart at home)', m[0], set('#rNoRestart', true));
+  if ((m = T.match(/posted loads only|doesn'?t like waiting on forecasts/i))) add('Posted loads only (no forecasts)', m[0], set('#rOnlyPosted', true));
+  if ((m = T.match(/max (\d+(?:\.\d+)?) days? out/i))) add(`Max ${m[1]} days out`, m[0], set('#rMaxDays', m[1]));
+  if ((m = T.match(/working local|home nightly|no overnights?/i))) add('Max 1 day out (home nightly)', m[0], set('#rMaxDays', 1));
+  if ((m = T.match(/\bno ([a-z .'-]+?) deliveries/i))) {
+    const city = Object.values(ctx.loc).find((l) => l.name.toLowerCase().startsWith(m[1].toLowerCase()));
+    if (city) add(`Avoid ${city.jur} (${m[1]})`, m[0], () => { const cb = [...document.querySelectorAll('.rAvoid')].find((x) => x.value === city.jur); if (cb) { cb.checked = true; cb.closest('label').classList.add('flash'); } });
+  }
+  if ((m = T.match(/won'?t haul ([a-z ]+)/i))) {
+    const want = m[1].trim().toLowerCase();
+    const boxes = [...document.querySelectorAll('.rComm')].filter((x) => x.value.toLowerCase().includes(want) || want.includes(x.value.toLowerCase()));
+    if (boxes.length) add(`Won't haul ${boxes.map((b) => b.value).join(', ')}`, m[0], () => boxes.forEach((b) => { b.checked = true; b.closest('label').classList.add('flash'); }));
+  }
+  if ((m = T.match(/no tarping over ([\d,]+) ?lb/i))) add(`Loads ≤ ${m[1]} lb`, m[0], set('#rMaxWeight', m[1].replace(/,/g, '')));
+  if ((m = T.match(/available from (\d{1,2}):(\d{2})/i))) add(`Available from ${m[1].padStart(2, '0')}:${m[2]} today`, m[0], set('#rAvail', `${m[1].padStart(2, '0')}:${m[2]}`));
+  if ((m = T.match(/home .*?by|back in .*? by|must be in .*? (by|fri|thu|wed|mon|tue)/i)) && t.tripEnd)
+    add(`Trip end already set: ${short(t.tripEnd.city)} by ${fmtT(t.tripEnd.by)}`, m[0].slice(0, 40), () => {});
+  return out;
+}
 function activeRules(c) {
   if (!c) return [];
   return Object.entries(c).filter(([k, v]) => RULE_LABELS[k] && v !== undefined && v !== null && v !== false && v !== '' && !(Array.isArray(v) && !v.length))
@@ -518,6 +607,13 @@ function openRules(tid) {
   $('#modalBox').classList.add('wide');
   $('#modalBox').innerHTML = `<h3>Driver Profile — ${t.id} · ${esc(raw.drivers.map((x) => x.name).join(' & '))}</h3>
     <p class="muted">Anything set here is a hard limit: loads and plans that break it are removed before ranking.</p>
+    <div class="notes-box">
+      <div class="nb-head"><div><div class="p-label">Dispatcher notes · from the TMS driver record</div>
+        <span class="muted small">${esc(raw.drivers.map((x) => x.name).join(' & '))} · ${esc(d0.operational_group || '')}</span></div>
+        <button class="btn sm primary" id="rRead">✨ Read notes</button></div>
+      <textarea id="rNotes" rows="2">${esc(c.notes !== undefined ? c.notes : d0.dispatch_note || '')}</textarea>
+      <div id="rSuggest"></div>
+    </div>
     <div class="rules-grid">
       <section><h4>Trip end</h4>
         <label class="f"><span>Where the truck must finish</span><select id="rHomeMode">
@@ -531,6 +627,7 @@ function openRules(tid) {
         ${chk('rHomeHard', 'Deadline is a must', c.homeHard, 'Otherwise being late is charged as a penalty')}
       </section>
       <section><h4>Trip limits</h4>
+        <label class="f"><span>Driver available from (today, ET)</span><input type="time" id="rAvail" value="${c.availableFrom ? new Date(state.ctx.now + c.availableFrom * 3600e3 - 5 * 3600e3).toISOString().slice(11, 16) : ''}"><em>Leave empty if available now (${fmtT(0)})</em></label>
         ${num_('rMaxDays', 'Max days out', c.maxDays, 'From now to the last delivery', 0.5)}
         ${num_('rMaxLoads', 'Max loads per plan', c.maxLoads, '1 to 3')}
         ${num_('rMaxStops', 'Max stops', c.maxStops, 'Pickups + deliveries')}
@@ -561,6 +658,18 @@ function openRules(tid) {
     <div class="actions" style="margin-top:14px"><button class="btn primary" id="rSave">Save & re-plan</button><button class="btn" id="rClear">Clear all constraints</button><button class="btn" id="rCancel">Cancel</button></div>`;
   $('#modal').classList.add('open');
   $('#rHomeMode').onchange = () => { $('#rHomeSet').style.display = $('#rHomeMode').value === 'set' ? 'block' : 'none'; };
+  $('#rRead').onclick = () => {
+    const sug = readNotes($('#rNotes').value, t);
+    if (!sug.length) { $('#rSuggest').innerHTML = '<div class="muted small" style="margin-top:6px">No constraints found in the notes.</div>'; return; }
+    $('#rSuggest').innerHTML = `<div class="sug">${sug.map((x, i) => `<label class="chipbox sugc"><input type="checkbox" class="rSug" data-i="${i}" checked>${esc(x.label)}<em>“${esc(x.from)}”</em></label>`).join('')}</div>
+      <button class="btn sm primary" id="rApplySug">Apply ${sug.length} to the profile</button>`;
+    $('#rApplySug').onclick = () => {
+      let n = 0;
+      document.querySelectorAll('.rSug:checked').forEach((cb) => { sug[+cb.dataset.i].apply(); n++; });
+      $('#rSuggest').innerHTML = `<div class="sug-ok">✓ ${n} constraint${n === 1 ? '' : 's'} filled in below — review, then Save & re-plan.</div>`;
+      document.querySelectorAll('.flash').forEach((e) => setTimeout(() => e.classList.remove('flash'), 2500));
+    };
+  };
   const close = () => { $('#modal').classList.remove('open'); $('#modalBox').classList.remove('wide'); };
   $('#rCancel').onclick = close;
   const apply = async (nc) => {
@@ -575,7 +684,11 @@ function openRules(tid) {
   $('#rClear').onclick = () => apply({});
   $('#rSave').onclick = () => {
     const n = (id) => { const v = $(id).value; return v === '' ? undefined : +v; };
+    const av = $('#rAvail').value;
+    const avH = av ? (+av.slice(0, 2) + +av.slice(3, 5) / 60) - 7 : undefined;   // demo day starts 07:00 ET
     const nc = {
+      notes: $('#rNotes').value !== (d0.dispatch_note || '') ? $('#rNotes').value : undefined,
+      availableFrom: avH && avH > 0 ? Math.round(avH * 100) / 100 : undefined,
       homeMode: $('#rHomeMode').value || undefined,
       homeHard: $('#rHomeHard').checked || undefined,
       maxDays: n('#rMaxDays'), maxLoads: n('#rMaxLoads'), maxStops: n('#rMaxStops'), maxDeadhead: n('#rMaxDeadhead'), maxWait: n('#rMaxWait'),

@@ -105,7 +105,9 @@
       "hazmat": false
      },
      "home": "TAC",
-     "home_by": "2026-12-07T18:00:00-05:00"
+     "home_by": "2026-12-07T18:00:00-05:00",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Going home to Tacoma, needs to be home Mon 7th by 18:00. Has passport."
     }
    ],
    "onboard": [],
@@ -161,7 +163,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "No Montreal deliveries. Posted loads only, doesn't like waiting on forecasts."
     }
    ],
    "onboard": [
@@ -228,7 +232,9 @@
       "hazmat": false
      },
      "home": "YQM",
-     "home_by": null
+     "home_by": null,
+     "operational_group": "Dedicated",
+     "dispatch_note": "Home in Moncton Thu. No restarts on the road."
     }
    ],
    "onboard": [
@@ -296,7 +302,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "No passport. Max 2 days out this week."
     }
    ],
    "onboard": [],
@@ -352,7 +360,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "Dedicated",
+     "dispatch_note": "Low on hours, wants the restart at home in Memphis."
     }
    ],
    "onboard": [],
@@ -408,7 +418,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Won't haul frozen poultry."
     }
    ],
    "onboard": [],
@@ -464,7 +476,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "Dedicated",
+     "dispatch_note": "No tarping over 45,000 lb."
     }
    ],
    "onboard": [],
@@ -520,7 +534,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Team. Must be in Ontario CA Fri for the dedicated pickup."
     },
     {
      "name": "K. Moreau",
@@ -548,7 +564,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Team. Must be in Ontario CA Fri for the dedicated pickup."
     }
    ],
    "onboard": [],
@@ -604,7 +622,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "P&D",
+     "dispatch_note": "Working local 12/01-12/04, home nightly."
     }
    ],
    "onboard": [],
@@ -660,7 +680,9 @@
       "hazmat": false
      },
      "home": null,
-     "home_by": null
+     "home_by": null,
+     "operational_group": "Dedicated",
+     "dispatch_note": "Back in Columbus by Fri."
     }
    ],
    "onboard": [
@@ -729,7 +751,9 @@
       "hazmat": false
      },
      "home": "CMH",
-     "home_by": null
+     "home_by": null,
+     "operational_group": "Dedicated",
+     "dispatch_note": "Truck at Knoxville dealer."
     }
    ],
    "onboard": [
@@ -801,7 +825,9 @@
       "hazmat": false
      },
      "home": "CHI",
-     "home_by": null
+     "home_by": null,
+     "operational_group": "P&D",
+     "dispatch_note": "Home in Joliet Wed by 18:00. Available from 09:00 today."
     }
    ],
    "onboard": [],

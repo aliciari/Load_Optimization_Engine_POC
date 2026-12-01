@@ -36,6 +36,10 @@ Every option is also shown against the truck's **current route**, meaning what i
 | Map | Loaded and empty legs and border crossings for the selected plan |
 | Top bar | Data feeds (where every number comes from), What-if (diesel, rates, border waits), Reset |
 
+## Load boards (US routes)
+
+The **Load boards** tab shows the four connected boards (DAT, Truckstop, 123Loadboard, Uber Freight; simulated APIs): loads per board, how many are US or cross-border, how many are in a truck's top plans, last post and sync time. The load table defaults to **US routes** (US domestic + cross-border) and can switch to cross-border only, Canada or all. Filters: equipment and search. Loads already in a truck's top plans come first, with a button that opens that truck; others show which trucks they would fit.
+
 ## Step logs
 
 Every decision screen shows what the engine did, with real counts and timings from the current run:
@@ -73,6 +77,8 @@ Tasks close themselves when the decision is made: booking closes the "find loads
 - **Undo** puts everything back.
 
 ## Driver Profile
+
+**Dispatcher notes → constraints.** Every driver carries the free-text note dispatchers keep in the TMS driver record (for example "No Montreal deliveries. Posted loads only", "No passport. Max 2 days out this week", "Available from 09:00 today"), plus their operational group (Dedicated / P&D / S-LH-USA). In the Driver Profile, **✨ Read notes** turns the note into suggested constraints, each showing the words it came from. The dispatcher ticks the ones to apply, and the matching fields light up below. The reader is rule-based for the demo; in production a language model would read any wording. **Available from** delays the truck's start, so the first pickup can't be before that time.
 
 Each truck header has a **Driver Profile** button. Everything set there is a hard limit: loads and plans that break it are removed before ranking. They appear under *Other loads → Excluded by the Driver Profile* with the exact reason. Constraints are saved in the browser and cleared by Reset demo.
 
