@@ -1,168 +1,105 @@
 # Load Scenario Planner — demo (POC)
 
-A dispatcher screen that ranks the best plans for each truck by the carrier's **true net profit per truck-day**, not by the posted rate per mile.
+A dispatcher assistant for a **Maritime reefer carrier**. It ranks the best plans for each truck by the carrier's **true net profit per truck-day**. Plans use the carrier's **own freight first**: freight bills docked at terminals and pickups waiting at shippers. **US load boards** fill the backhauls home.
 
-Every plan is simulated hour by hour against hours of service and costed with the carrier's real costs. The plan's value also includes what happens next: a strong reload market adds value, while a slow market or a missed home time costs money. The dispatcher sees three plans, a one-line reason for each, and what would flip the ranking.
+All data is **simulated**, but it is shaped like the real feeds: a TruckMate-style TMS export, ELD/telematics, and four US load boards. Swap any JSON file in `/data` and the plans re-rank.
 
-All data is **simulated**, but built to behave like the real feeds. Swap any JSON file in `/data` and the plans re-rank.
+## The carrier
+
+**Fundy Cold Freight (fictional)**, based in Kentville, NS. Terminals in **Kentville, Moncton, Mississauga and Montreal**. Demo clock: **Monday 30 Nov 2026, 07:00 Atlantic time**.
+
+| | |
+|---|---|
+| Equipment | 53' reefers (one 2-zone multi-temp), 2 dry vans for P&D |
+| Capacity | **26 pallet positions** + weight |
+| Temperature classes | FROZEN-10, FROZEN-5, FRESH28, FRESH32, FRESH34, DRY. Each reefer zone holds one temperature group, so frozen and fresh can't share a single-temp trailer. Reefers can carry dry freight; dry vans carry DRY only. |
+| Own freight | Customer freight bills (FB #, shipper, consignee, commodity, pallets, temperature), **rated per pallet in CAD + 27.5% fuel surcharge**. Docked freight is grouped into **terminal-to-terminal linehauls**. Customer pickups wait at shippers. |
+| US load boards | DAT, Truckstop, 123Loadboard, Uber Freight. Rates are in **USD** and converted to CAD (1 USD = C$1.389). The target is backhauls **into Canada**. **US domestic** loads are shown but blocked by cabotage. |
+| Currency | All profit is in **CAD**. US loads show US$ with the C$ value. US fuel, taxes and tolls are converted. |
+| Operational groups (TMS driver record) | **S-LH-USA**: long haul, Canada + US. **LH-CAN**: long haul, Canada only. **P&D**: local, home the same day. Long-haul drivers don't take local freight (under 250 mi). P&D drivers take only local freight (300 mi or less). |
 
 ## Run it
 
-- **GitHub Pages:** Settings → Pages → Deploy from branch → `main` / root. Then open `https://<user>.github.io/Load_Optimization_Engine_POC/`.
-- **Locally:** `python3 -m http.server` in the repo, then open http://localhost:8000. It must be served over HTTP; opening `index.html` as a file won't load the data.
-- **Engine only (no browser):** `node tests/run.mjs` (or `node tests/run.mjs T-101`) prints every truck's top plans.
+- **GitHub Pages:** Settings → Pages → Deploy from branch → `main` / root.
+- **Locally:** run `python3 -m http.server` in the repo, then open http://localhost:8000.
+- **Engine only:** `node tests/run.mjs` (or `node tests/run.mjs T-201`).
+- **Rebuild the data:** `pip install reverse_geocoder && python3 tools/generate_maritime.py`. `tools/generate_data.py` is the legacy US dataset; its routing, fuel and market code is reused.
 
-## What's on screen
+## Screens
 
-The screen is built around one question: **which of these three plans do I book for this truck?**
-
-Every truck has a **trip end**: where it must finish and by when (home time, home terminal, or its next assignment; `trip_end` in `fleet.json`, editable in the Driver Profile). Every option starts where the truck is now and finishes at the trip end. Empty miles to get there are counted, so all options for a truck are directly comparable.
-
-Every option is also shown against the truck's **current route**, meaning what it does if you book nothing. That is delivering what's on board and driving empty to the trip end, or, if the truck is already there, sitting idle until the deadline while truck costs keep running. Each option card reads:
-
-- **Loads added to the current route.** Each load with its pickup time and pay.
-- **Added loads pay.** The revenue from those loads.
-- **Extra cost to haul them.** Fuel, driver, time and so on, compared with the current route.
-- **Better than the current route by.** The difference in profit.
-- **Whole trip.** Total profit and profit per truck-day, which is what the ranking uses so that short and long plans can be compared fairly.
-
-| Area | What it shows |
+| Screen | What it shows |
 |---|---|
-| Fleet (left) | 48 trucks **sorted by decision priority** (same urgency as the Dashboard). **Needs a decision**: the 12 trucks with full planning screens, each showing its next deadline and why. **Handled**: booked or rescue assigned. **On schedule**: 36 trucks that are loaded and en route, loading, unloading, on a break, in the shop or on home time, with status and ETA only and no screen |
-| Truck sentence | One line: where the truck is, what's on board, any home-time deadline, and how many loads were checked |
-| 3 plan cards | A plain name ("Wait a day in Atlanta"), net $/day, **"You book"**: the exact loads with pickup time and pay, one reason, and a Book button |
-| Book | A confirmation lists what is booked now (rate confirmation requested) and what is only watched (not posted yet). Booked loads leave every other truck's options and the fleet re-plans. |
-| Detail tabs (selected plan) | **Route** (stops and times) · **Money** (revenue → cost groups → net, every line on demand) · **Driver hours** (hour-by-hour chart) · **What could change** (what flips the ranking, extra loads tried) · **Other loads** (why the other loads were rejected) |
-| Map | Loaded and empty legs and border crossings for the selected plan |
-| Top bar | Data feeds (where every number comes from), What-if (diesel, rates, border waits), Reset |
+| **Dashboard** | **TMS status codes** for the fleet: power units by AVAIL / ASSGN / DEPSHIP / ARRSHIP / ARRCONS / DEPCONS / UNAVAIL, and freight bills by DOCKED / AVAIL / PLANNED. Tasks are grouped into Act now, Today and Watch, each with the truck's status code. Also: the engine-run step log and the fleet map. |
+| **Planner** | One truck: its current route, Driver Profile, and 3 options. Each option shows the loads it adds (own freight in C$, US board loads in US$), with temperature and pallets, and the gain vs. the current route. |
+| **Freight & boards → Our freight (TMS)** | Linehauls and pickups with every freight bill, and which trucks' plans use them. |
+| **Freight & boards → US load boards** | The four boards, filtered by backhauls into Canada, Canada → US, US domestic (cabotage) or all. Rates in USD and CAD, plus broker credit and days to pay. |
+| **Recovery** | A breakdown's rescue options, ranked by cost to the fleet, with a step log. |
 
-## Load boards (US routes)
+## Demo stories
 
-The **Load boards** tab shows the four connected boards (DAT, Truckstop, 123Loadboard, Uber Freight; simulated APIs): loads per board, how many are US or cross-border, how many are in a truck's top plans, last post and sync time. The load table defaults to **US routes** (US domestic + cross-border) and can switch to cross-border only, Canada or all. Filters: equipment and search. Loads already in a truck's top plans come first, with a button that opens that truck; others show which trucks they would fit.
+| Truck | Status | Situation | What it shows |
+|---|---|---|---|
+| **T-201** | AVAIL | Empty at Kentville, home Fri | **Hero.** Own frozen linehaul Kentville → Mississauga, then the **Buffalo → Kentville Truckstop backhaul** (US$) |
+| T-202 | AVAIL | 2-zone multi-temp at Moncton, LH-CAN | Frozen and fresh share the trailer; no US (group and "No US" note) |
+| T-203 | DEPCONS | Empty in Mississauga, no passport | Every US backhaul fails the border check; own eastbound freight wins |
+| T-204 | DEPCONS | Team, empty in Montreal | US board backhauls into the Maritimes |
+| T-205 | ARRSHIP | Loading 14 PLT FRESH34 for Belleville | 12 free positions: fresh partials fit, frozen don't |
+| T-206 / T-212 | AVAIL / UNAVAIL | Dry vans, P&D | Local runs only; T-212 available from 10:00 (PTA) |
+| T-207 | DEPCONS | Empty in Chelsea, MA | US domestic loads blocked by cabotage; Chelsea → Moncton (Truckstop) pays the way home |
+| T-208 | AVAIL | 7 h left this week | A reset at home vs. loads that need hours |
+| T-209 | AVAIL | Charlottetown | Island potato pickups and Buffalo backhauls |
+| T-210 | DEPSHIP | Loaded to Montreal | Reload options, including Saco → Kentville (123Loadboard) |
+| **T-211** | UNAVAIL | **Broken down near Edmundston**, 26 PLT FROZEN-10 due in Montreal | Rescue: power-only truck C$1,813 vs. T-201 C$2,750 vs. T-204 C$3,395 |
 
-## Step logs
-
-Every decision screen shows what the engine did, with real counts and timings from the current run:
-- **Dashboard → Engine run:** read ELD and telematics (48 trucks), pulled load boards, loaded routes, fuel and markets, checked incidents, planned the trucks that need decisions (plans simulated / legal), tested rescues, raised tasks.
-- **Planner:** a strip for each truck: ELD ping → load boards → screened → simulated → ranked.
-- **Recovery → How this was decided:** fault alert → trailer located → every truck tested as rescuer → re-planned with the rescue → outside options priced → ranked by cost to the fleet.
-
-## Dashboard and breakdown recovery
-
-The app opens on the **Dashboard**: what needs the dispatcher's attention, grouped into **Act now / Today / Watch** and sorted against the demo clock. Every task says what's wrong, gives a **Recommended** action and a countdown, and has buttons that either make the decision right there or open the exact screen to make it.
-
-| Task | Recommended action and buttons | Goes to |
-|---|---|---|
-| 🚨 Breakdown: load at risk | The cheapest on-time rescue · *Compare rescue options* | Recovery screen |
-| 🛟 Rescue in progress (after assigning) | Send the ETA to the customer · *Open T-110's route*, *ETA sent ✓* | Planner → Route tab |
-| 🚚 Running empty / idle truck | The best option and how much better it is than the current route · *Review 3 options*, *Book the best now* (confirmation) | Planner |
-| 🔁 Backhaul after a rescue | Same, for the rescuing truck's new route | Planner |
-| ⚖️ Same load in two trucks' plans | Give it to the truck that gains more · *Book for T-105 (+$1,538)* / *Book for T-109* | booking confirmation |
-| ⏱️ Driver low on weekly hours | Agree the restart location · *See the hours chart* | Planner → Driver hours tab |
-| 👀 Forecast load not posted yet | *What could change for T-101* | Planner → What could change tab |
-| 🛂 eManifest for a booked border load | *Open route*, *Filed ✓* | Planner → Route tab |
-
-Tasks close themselves when the decision is made: booking closes the "find loads" task, and assigning a rescue closes the breakdown and opens the rescue-tracking task.
-
-**Recovery screen (T-111 broke down near Knoxville, load TN-4410 due in Charlotte by Tue 20:00):**
-- **Every fleet truck is tested as the rescuer.** The engine re-plans it with the rescue built in: deliver what's on board → hook the trailer in Knoxville → deliver in Charlotte → optionally haul more loads → finish its trip on time, all within hours-of-service rules and the Driver Profile.
-- **Cost to the fleet** = the truck's best profit without the rescue − its best profit with it (+ any late penalty). So a truck that can still pick up a backhaul after the rescue is cheap to use.
-- **Outside options:** a power-only truck (quoted), waiting for the dealer repair, or a mobile mechanic (expected cost).
-- **The answer shown:** T-110 after its Atlanta delivery costs **$646**, because it can still reload Charlotte → Columbus afterwards. A power-only truck costs $1,000. The nearest empty truck, T-101, costs $1,770. The dealer repair is a day late.
-
-**Assigning a rescue updates the trucks:**
-- **The rescuing truck gets the rescue as committed freight.** Its current route and every option now include it, with the customer's deadline enforced.
-- **It is re-planned**, so its options become backhauls after the rescue, and any plan it had booked is released.
-- **The broken-down truck shows who has its load.**
-- **Undo** puts everything back.
+There are also **36 on-schedule trucks**, listed with their status code and shown on the map.
 
 ## Driver Profile
 
-**Dispatcher notes → constraints.** Every driver carries the free-text note dispatchers keep in the TMS driver record (for example "No Montreal deliveries. Posted loads only", "No passport. Max 2 days out this week", "Available from 09:00 today"), plus their operational group (Dedicated / P&D / S-LH-USA). In the Driver Profile, **✨ Read notes** turns the note into suggested constraints, each showing the words it came from. The dispatcher ticks the ones to apply, and the matching fields light up below. The reader is rule-based for the demo; in production a language model would read any wording. **Available from** delays the truck's start, so the first pickup can't be before that time.
+The header shows the TMS driver record:
+- driver ID
+- P/Unit
+- status
+- PTA (planned time available)
+- home terminal
+- **operational group**, which can be edited and changes the rules
 
-Each truck header has a **Driver Profile** button. Everything set there is a hard limit: loads and plans that break it are removed before ranking. They appear under *Other loads → Excluded by the Driver Profile* with the exact reason. Constraints are saved in the browser and cleared by Reset demo.
+**✨ Read notes** turns the dispatcher's free-text note into suggested constraints, each linked to the words it came from. The reader is rule-based in the demo; in production a language model would read any wording.
 
-| Group | Constraints |
-|---|---|
-| Home time | override home and deadline, or no deadline; "home time is a must" (otherwise a missed home time is only charged as a cost) |
-| Trip limits | max days out, max loads per plan, max stops, max empty miles per leg, max wait at a stop, no 34-hour restart on the road |
-| Documents & border | passport, FAST card, no border crossings |
-| Freight | min $/mi per load, max load weight, no partials, posted loads only (no forecasts), commodities the driver won't haul |
-| Brokers | min credit score, max days to pay |
-| Geography | states/provinces to avoid (pickup, delivery or driving through) |
-
-Demo tip: on T-101, tick *No 34-hour restart on the road*, *Home time is a must* and *Posted loads only*. The Dallas detour and the "wait a day" options disappear, leaving "Atlanta → Kent today".
-
-## Demo stories (one per truck)
-
-| Truck | Situation | What it shows |
-|---|---|---|
-| **T-101 (hero)** | Empty in Jacksonville; driver due home in Tacoma by Mon 18:00 | Paid hop to Atlanta → Atlanta–Kent today, vs. **waiting a day** for a forecast Atlanta rate, vs. the **Dallas detour** (highest gross, lowest net: misses home time, needs a restart). The $3+/mi Kent → border loads are tested as add-ons and rejected: by Saturday the driver is out of hours. |
-| T-102 | Chicago, partial on board for Toronto | Partials that fit by weight, feet **and unloading order** (Montreal partial rejected: LIFO). Toronto → Montreal blocked by cabotage. |
-| T-103 | Canadian truck, Moncton → Boston | Cabotage blocks US domestic reloads (Boston → Newark). Canadian HOS while in Canada. |
-| T-104 | Buffalo, driver without passport/FAST | The best-paying load (Buffalo → Toronto) fails the border check |
-| T-105 | Memphis, 6.5 h left on the 70-h cycle | Restart vs. hours recaptured at midnight; short loads vs. long ones |
-| T-106 | Reefer, Fresno | Different load pool, reefer-unit fuel, California diesel |
-| T-107 | Flatbed, Houston | Weight is the limit (49,500 lb load rejected) |
-| T-108 | Team, Harrisburg | HOS rarely binds; long runs |
-| T-109 / T-110 | Dallas / Columbus → Atlanta | Baseline, and conflicts with T-101 over the same freight |
-| T-111 | Broken down near Knoxville | Breakdown recovery (see Dashboard) |
-| T-112 | Empty in Indianapolis, home in Joliet by Wed | Short regional choice: a paid load straight home vs. detours via Columbus or St. Louis |
-
-## Structure
-
-```
-index.html          dispatcher screen
-css/app.css
-js/engine.js        the engine (pure JS; runs in browser and Node)
-js/app.js           UI, map, what-if, booking (localStorage)
-data/*.json         simulated feeds (swappable)
-tools/generate_data.py   rebuilds /data (seeded, reproducible); calls add_incident.py (T-111 breakdown) and add_extras.py (T-112 + 36 on-schedule trucks)
-tests/run.mjs       runs the engine headless
-vendor/             Leaflet 1.9.4 (map)
-```
-
-### Data files (one per source)
-
-| File | Stands in for | Contents |
-|---|---|---|
-| `fleet.json` | ELD / telematics (Motive, Samsara, Geotab) | trucks, trailer specs, freight on board, HOS clocks + 8-day on-duty history, credentials, home time, carrier divisions and cost profile |
-| `loads.json` | DAT, Truckstop, 123Loadboard, Uber Freight | 243 loads: lanes, windows, weight, feet, partial, rate, broker credit / days-to-pay, customs, forecast loads |
-| `routes.json` | PC*MILER | practical miles for every city pair, **miles by state/province**, border crossing, path |
-| `jurisdictions.json` | EIA / NRCan diesel, IFTA matrix | diesel price, IFTA tax, truck tolls, weight-distance taxes (OR, KY, NM, NY) |
-| `markets.json` | DAT RateView / Hot Market Maps | outbound $/mi by equipment, load-to-truck ratio, hours to next load, 7-day trend |
-| `rules.json` | FMCSA, Canada SOR/2005-313, CBSA/CBP, IFTA | HOS rules, border and cabotage rules |
-| `locations.json` / `meta.json` | — | 75 US/Canada locations, 9 border crossings, demo clock, feed list |
-
-Regenerate with `pip install reverse_geocoder && python3 tools/generate_data.py`. Routes use real coordinates, sampled every ~8 mi and reverse-geocoded to a state/province. Cross-border routes go through a real crossing, and domestic routes are kept in-country and off the Great Lakes and the Gulf.
+**Constraints:**
+- trip end and deadline
+- available from, max days, loads, stops and empty miles
+- passport, FAST card, no border crossings
+- minimum rate, max weight, commodities to refuse
+- broker credit and days to pay
+- regions to avoid
 
 ## Engine (js/engine.js)
 
-1. **Screen** each load: equipment, size, border documents (driver passport/FAST, carrier eManifest codes and bond), cabotage.
-2. **Generate plans:** chains of 1–3 loads inserted around the freight on board (beam search). Every insertion is checked for weight, linear feet and **last-on-first-off** unloading order.
-3. **Simulate HOS** hour by hour:
-   - US: 11 h driving, 14 h window, 30-min break (on-duty time counts), 70 h / 8 days, 34 h restart.
-   - Canada: 13 h driving, 14 h on duty, 16 h window, 70 h / 7 days, 36 h reset.
-   - Rules switch at the border. Old hours come back each midnight. Teams swap drivers.
-   - Also modelled: appointment windows, waiting, dwell, fuel stops, border waits.
-4. **Cost it:**
-   - Fuel, bought where it's cheapest before tax, with mpg that depends on weight and reefer-unit burn.
-   - IFTA fuel tax owed by miles in each jurisdiction, tolls and bridges, weight-distance taxes.
-   - Driver pay (per mile, stops, border, detention, layover), maintenance and tires, breakdown reserve.
-   - Truck time per day, factoring or the cost of waiting to be paid, customs filing.
-5. **Value of the end point:** the next-load rate premium in the end market and the expected wait there. If the driver goes home, the end point is valued at zero. If home time is missed, the cost of getting the driver home is charged.
-6. **Rank** by expected net ÷ truck-days (including the wait to reload). The top 3 must each use a different main load.
+1. **Screen** loads: equipment, size, temperature, border documents, cabotage, operational group, Driver Profile.
+2. **Build** chains of 1–3 loads ending at the truck's trip end. Checks pallet positions, weight, temperature zones, and unloading order.
+3. **Simulate** hours of service hour by hour: Canadian rules in Canada, US rules in the US.
+4. **Cost in CAD:**
+   - fuel and IFTA by jurisdiction
+   - tolls
+   - driver pay
+   - maintenance and tires
+   - breakdown reserve
+   - reefer time
+   - cost of capital
+   - customs filing
+5. **Rank** by expected net profit per truck-day, and compare each plan to the current route.
+6. **Recovery:** re-plan every truck with the rescue built in. Cost to the fleet = lost profit + any late penalty.
 
-## Simplifications (on purpose, for now)
+## Simplifications
 
-- Revenue from forecast loads = confidence × forecast rate + (1 − confidence) × fallback. The full Monte Carlo is step 3.
-- Road miles = sampled path × 1.20 circuity (close to PC*MILER practical miles, but not exact).
-- Rolling 70-h recapture uses each driver's 8-day on-duty history from `fleet.json`. Split sleeper berth isn't modelled.
-- All amounts are in USD. Canadian fuel is entered in CAD/L and converted at the rate in `meta.json`.
+- Linehauls run terminal to terminal. P&D legs after the destination terminal aren't planned; the linehaul gets 72% of the freight-bill revenue.
+- No Marine Atlantic ferry (Newfoundland) yet. Postal-code zones are simplified to cities.
+- Road miles = sampled path × 1.20.
 
 ## Build order
 
-1. ✅ Cost engine, HOS, single-load ranking, dispatcher screen (this version also includes 1–3 load chains, partials, border and cabotage checks).
-2. ◻ Multi-load chains refined: multi-day lookahead, rolling recapture tuning, more partial-load logic.
-3. ◻ Risk: Monte Carlo over delays, breakdowns and rate forecasts; confidence bands; decision tree for waiting.
-4. ◻ Booking and AI agent actions: rate negotiation, rate confirmations, driver messaging.
+1. ✅ Cost engine, HOS, ranking, Driver Profile, Dashboard, recovery, load boards
+2. ✅ Maritime reefer model: pallets, temperatures, CAD + USD, TMS status codes
+3. ◻ Live clock: trucks moving, scripted events, re-planning
+4. ◻ Risk simulation (Monte Carlo), Marine Atlantic ferry
+5. ◻ Integration: TMS read/write, live load board APIs, AI agent actions
