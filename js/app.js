@@ -275,17 +275,41 @@ function renderPlans(r) {
   });
 }
 
+// ---------------------------------------------------------------- TMS write-back preview: the exact records booking changes
+function tmsChanges(t, posted) {
+  const unit = (t.drivers[0] && t.drivers[0].power_unit) || t.id.replace('T-', '');
+  const nBooked = Object.keys(state.saved.bookedPlans).length;
+  const trip = String(48211 + nBooked * 7 + (+unit % 97));
+  const own = posted.filter((l) => l.kind !== 'board'), board = posted.filter((l) => l.kind === 'board');
+  const fbs = own.flatMap((l) => (Array.isArray(l.fbs) ? l.fbs : [l.id]).map((fb) => ({ fb, from: l.status || 'DOCKED', load: l })));
+  const before = tmsStatus(t);
+  let seq = 2051 + Object.keys(state.saved.booked).length;
+  const brokered = board.map((l) => ({ fb: `1A010${seq++}`, l }));
+  const li = [];
+  li.push(`<li><b>Trip ${trip} created</b> <span class="muted">· P/Unit ${esc(unit)} · ${esc(t.drivers.map((d) => d.name).join(' & '))} · ${posted.length} leg${posted.length === 1 ? '' : 's'}</span></li>`);
+  if (fbs.length) li.push(`<li><b>${fbs.length} freight bill${fbs.length === 1 ? '' : 's'} → PLANNED</b> on trip ${trip}<div class="tms-fbs">${fbs.map((f) => `<span class="mono">${esc(f.fb)}</span> ${statusPill(f.from)} → ${statusPill('PLANNED')}`).join('<br>')}</div></li>`);
+  li.push(`<li><b>Power unit ${esc(unit)}</b> ${statusPill(before)} → ${statusPill('ASSGN')}</li>`);
+  for (const b of brokered) li.push(`<li><b>Brokered freight bill ${b.fb} added</b> <span class="muted">· ${esc(b.l.source)} load ${esc(b.l.id)} · bill-to ${esc(b.l.broker.name)} · US$${num(b.l.rate)} (≈ ${money(b.l.rate_cad)})${b.l.cross_border ? ' · ACI eManifest due' : ''}</span> ${statusPill('PLANNED')}</li>`);
+  const summary = [`trip ${trip}`, fbs.length ? `${fbs.length} FB → PLANNED` : '', `unit ${unit} → ASSGN`, brokered.length ? `${brokered.length} brokered FB added` : ''].filter(Boolean).join(' · ');
+  return {
+    summary,
+    html: `<div class="tms-box"><div class="p-label">Changes written to the TMS on confirm</div><ol>${li.join('')}</ol></div>`,
+  };
+}
+
 // ---------------------------------------------------------------- booking: say exactly what is booked
 function confirmBook(r, pl) {
   const ctx = state.ctx, t = r.truck;
   const loads = pl.ids.map((id) => ctx.loadById[id]).sort((a, b) => a._po - b._po);
   const posted = loads.filter((l) => l.status !== 'forecast'), watch = loads.filter((l) => l.status === 'forecast');
   const row = (l) => `<tr><td class="mono">${l.id}</td><td><b>${loadLine(l)}</b><div class="muted">${esc(l.commodity)} · ${l.pallets} PLT ${esc(l.temp)} · ${num(l.weight_lb)} lb · pickup ${fmtT(l._po)}–${fmtT(l._pc)}</div></td><td>${esc(l.broker.name)}<div class="muted">${l.kind === 'board' ? 'via ' + esc(l.source) : 'own freight · ' + esc(l.status)}</div></td><td class="amt">${price(l)}</td></tr>`;
+  const tms = tmsChanges(t, posted);
   $('#modalBox').innerHTML = `<h3>Book for ${t.id} (${esc(t.drivers.map((d) => d.name).join(' & '))})?</h3>
     <p class="muted">Plan: <b>${esc(planName(pl))}</b> — expected ${money(pl.ev.net)} net, ${money(pl.ev.score)}/day</p>
     ${posted.filter((l) => l.kind !== 'board').length ? `<div class="p-label">Our freight — added to the trip in the TMS (freight bills → PLANNED)</div><table class="btable">${posted.filter((l) => l.kind !== 'board').map(row).join('')}</table>` : ''}
     ${posted.filter((l) => l.kind === 'board').length ? `<div class="p-label" style="margin-top:12px">US load boards — book now, rate confirmation requested from the broker</div><table class="btable">${posted.filter((l) => l.kind === 'board').map(row).join('')}</table>` : ''}
     ${watch.length ? `<div class="p-label" style="margin-top:12px">Not posted yet — we’ll alert you when it posts</div><table class="btable">${watch.map(row).join('')}</table>` : ''}
+    ${tms.html}
     <p class="muted" style="font-size:12px">Booked loads are removed from every other truck’s options and the fleet is re-planned.</p>
     <div class="actions"><button class="btn primary" id="mOk">Confirm booking</button><button class="btn" id="mCancel">Cancel</button></div>`;
   $('#modal').classList.add('open');
@@ -293,10 +317,10 @@ function confirmBook(r, pl) {
   $('#mOk').onclick = async () => {
     $('#modal').classList.remove('open');
     for (const l of posted) state.saved.booked[l.id] = t.id;
-    state.saved.bookedPlans[t.id] = { key: pl.key, ids: pl.ids, name: planName(pl), at: Date.now() };
+    state.saved.bookedPlans[t.id] = { key: pl.key, ids: pl.ids, name: planName(pl), at: Date.now(), tms: tms.summary };
     persist();
     await rerun('Booking and re-planning the fleet…');
-    toast(`Booked ${posted.map((l) => l.id).join(' + ') || 'nothing yet'} for ${t.id}${watch.length ? ` · alert set for ${watch.map((l) => l.id).join(', ')}` : ''}`);
+    toast(`TMS updated · ${tms.summary} · booked ${posted.map((l) => l.id).join(' + ') || 'nothing yet'} for ${t.id}${watch.length ? ` · alert set for ${watch.map((l) => l.id).join(', ')}` : ''}`);
   };
 }
 $('#modal').onclick = (e) => { if (e.target.id === 'modal') $('#modal').classList.remove('open'); };
@@ -308,7 +332,7 @@ function renderDetail(r) {
   state.tab ||= 'route';
   if (!pl) { $('#detailHead').innerHTML = ''; $('#tabs').innerHTML = ''; $('#tabBody').innerHTML = ''; drawMap(r, null); return; }
   const booked = state.saved.bookedPlans[r.truck.id];
-  $('#detailHead').innerHTML = `${booked ? `<div class="booked-banner"><span>Booked for ${r.truck.id}: <b>${esc(booked.name || '')}</b> (${booked.ids.join(' + ')})</span><button class="btn" id="unbook">Undo</button></div>` : ''}
+  $('#detailHead').innerHTML = `${booked ? `<div class="booked-banner"><span>Booked for ${r.truck.id}: <b>${esc(booked.name || '')}</b> (${booked.ids.join(' + ')})${booked.tms ? `<br><small>TMS: ${esc(booked.tms)}</small>` : ''}</span><button class="btn" id="unbook">Undo</button></div>` : ''}
     <h3>${state.planIdx === 0 ? 'Best plan' : 'Plan #' + (state.planIdx + 1)}: ${esc(planName(pl))}</h3>`;
   $('#tabs').innerHTML = TABS.map(([k, v]) => `<button class="tab ${state.tab === k ? 'on' : ''}" data-k="${k}">${v}</button>`).join('');
   document.querySelectorAll('.tab').forEach((el) => el.onclick = () => { state.tab = el.dataset.k; renderDetail(r); });
