@@ -1,49 +1,45 @@
 {
  "carrier": {
-  "name": "Northway Freight Lines (fictional)",
+  "name": "Fundy Cold Freight (fictional)",
+  "home": "KEN",
+  "currency": "CAD",
   "divisions": {
-   "US": {
-    "name": "Northway Freight Lines Inc.",
-    "domicile": "US",
-    "usdot": "3XXXXXX",
-    "factoring": {
-     "enabled": true,
-     "fee_pct": 2.5,
-     "type": "non-recourse"
-    },
-    "ace_carrier_code": true,
-    "cbsa_carrier_code": true,
-    "bonded": true
-   },
    "CA": {
-    "name": "Northway Freight Lines Canada Ltd. (Moncton, NB)",
+    "name": "Fundy Cold Freight Ltd. (Kentville, NS)",
     "domicile": "CA",
     "factoring": {
      "enabled": false,
-     "cost_of_capital_apr": 9.0
+     "cost_of_capital_apr": 8.5
     },
     "ace_carrier_code": true,
     "cbsa_carrier_code": true,
     "bonded": true
    }
   },
+  "terminals": {
+   "KEN": "Kentville terminal (home)",
+   "YQM": "Moncton terminal",
+   "YYZ": "Mississauga terminal",
+   "YUL": "Montreal terminal"
+  },
   "cost_profile": {
-   "driver_pay_usd_mi": {
-    "solo": 0.62,
-    "team": 0.82,
-    "ca_solo": 0.56
+   "currency": "CAD",
+   "driver_pay_mi": {
+    "solo": 0.92,
+    "team": 1.18,
+    "ca_solo": 0.92
    },
-   "stop_pay_usd": 40,
-   "border_crossing_pay_usd": 50,
-   "detention_pay_usd_h": 25,
+   "stop_pay": 45,
+   "border_crossing_pay": 60,
+   "detention_pay_h": 32,
    "detention_free_h": 2,
-   "layover_pay_usd_day": 125,
-   "maintenance_tires_usd_mi": 0.2,
-   "breakdown_reserve_usd_mi": 0.05,
-   "truck_time_usd_day": {
-    "van": 265,
-    "reefer": 300,
-    "flatbed": 280
+   "layover_pay_day": 160,
+   "maintenance_tires_mi": 0.29,
+   "breakdown_reserve_mi": 0.07,
+   "truck_time_day": {
+    "van": 360,
+    "reefer": 420,
+    "flatbed": 380
    },
    "mpg": {
     "van": [
@@ -60,169 +56,49 @@
     ]
    },
    "reefer_unit_gal_h": 0.8,
-   "customs_filing_usd": 35,
-   "home_time_miss_penalty_usd": 450,
-   "fuel_strategy": "buy at the cheapest ex-tax jurisdiction on the route (fuel optimizer); IFTA tax is still owed by miles in each jurisdiction"
+   "customs_filing": 45,
+   "home_time_miss_penalty": 600,
+   "fuel_strategy": "buy at the cheapest ex-tax jurisdiction on the route; IFTA tax still owed by miles in each state/province"
   }
  },
  "trucks": [
   {
-   "id": "T-101",
-   "unit": "Freightliner Cascadia #101",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "JAX",
-   "heading": "Home to Tacoma, WA",
-   "status": "Empty \u2014 just delivered in Jacksonville",
-   "team": false,
-   "drivers": [
-    {
-     "name": "R. Alvarez",
-     "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 68,
-      "drive_since_break_h": 0,
-      "ruleset_now": "US",
-      "onduty_by_day_h": [
-       0.3,
-       0.2,
-       0.2,
-       0.2,
-       0.3,
-       0.3,
-       0.3,
-       0.2
-      ]
-     },
-     "credentials": {
-      "passport": true,
-      "fast_card": false,
-      "twic": false,
-      "hazmat": false
-     },
-     "home": "TAC",
-     "home_by": "2026-12-07T18:00:00-05:00",
-     "operational_group": "S-LH-USA",
-     "dispatch_note": "Going home to Tacoma, needs to be home Mon 7th by 18:00. Has passport."
-    }
-   ],
-   "onboard": [],
-   "demo_story": "Hero: Florida to Washington. Paid run via Atlanta + short border load vs. Dallas detour vs. waiting a day in Atlanta.",
-   "trip_end": {
-    "city": "TAC",
-    "by": "2026-12-07T18:00:00-05:00",
-    "reason": "Home time (driver lives in Tacoma)"
-   },
-   "telematics": {
-    "provider": "Geotab",
-    "last_ping": "2026-11-30T06:54:00-05:00",
-    "fuel_level_pct": 42,
-    "odometer_mi": 537131
-   }
-  },
-  {
-   "id": "T-102",
-   "unit": "Volvo VNL #102",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "CHI",
-   "heading": "Toronto, ON",
-   "status": "Partial on board \u2014 22,000 lb / 24 ft to Mississauga",
-   "team": false,
-   "drivers": [
-    {
-     "name": "M. Okafor",
-     "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 44,
-      "drive_since_break_h": 0,
-      "ruleset_now": "US",
-      "onduty_by_day_h": [
-       3.5,
-       2.4,
-       2.9,
-       3.8,
-       2.3,
-       2.9,
-       4.2,
-       3.9
-      ]
-     },
-     "credentials": {
-      "passport": true,
-      "fast_card": true,
-      "twic": false,
-      "hazmat": false
-     },
-     "home": null,
-     "home_by": null,
-     "operational_group": "S-LH-USA",
-     "dispatch_note": "No Montreal deliveries. Posted loads only, doesn't like waiting on forecasts."
-    }
-   ],
-   "onboard": [
-    {
-     "ref": "ON-5521",
-     "to": "YYZ",
-     "weight_lb": 22000,
-     "linear_ft": 24,
-     "deliver_open": "2026-12-01T08:00:00-05:00",
-     "deliver_close": "2026-12-01T16:00:00-05:00",
-     "revenue_usd": 1180,
-     "dwell_h": 1.0,
-     "note": "Booked partial; revenue earned on delivery"
-    }
-   ],
-   "demo_story": "Spare capacity: partials that fit by weight, length AND unloading order (last on, first off).",
-   "trip_end": {
-    "city": "CHI",
-    "by": "2026-12-03T18:00:00-05:00",
-    "reason": "Back at the Joliet terminal"
-   },
-   "telematics": {
-    "provider": "Motive",
-    "last_ping": "2026-11-30T06:56:00-05:00",
-    "fuel_level_pct": 66,
-    "odometer_mi": 491449
-   }
-  },
-  {
-   "id": "T-103",
-   "unit": "Kenworth T680 #103",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
+   "id": "T-201",
+   "unit": "Volvo VNL #201",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
    "division": "CA",
-   "location": "YQM",
-   "heading": "Boston, MA",
-   "status": "Loaded \u2014 40,000 lb paper to Chelsea, MA",
+   "location": "KEN",
+   "heading": "Kentville, NS",
+   "status": "Empty at the Kentville terminal",
+   "tms_status": "AVAIL",
    "team": false,
    "drivers": [
     {
-     "name": "J. LeBlanc",
+     "id": "SMACDO",
+     "name": "S. MacDonald",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Home weekends in Kentville, back by Fri 18:00. Has passport and FAST card.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
      "hos": {
       "drive_left_h": 13,
       "window_left_h": 16,
-      "cycle_left_h": 52,
+      "cycle_left_h": 62,
       "drive_since_break_h": 0,
       "ruleset_now": "CA",
       "onduty_by_day_h": [
-       2.0,
-       2.8,
-       3.2,
-       1.6,
-       3.2,
-       3.0,
-       2.3
+       1.3,
+       0.9,
+       1.4,
+       0.8,
+       1.0,
+       1.4,
+       1.2
       ]
      },
      "credentials": {
@@ -231,68 +107,63 @@
       "twic": false,
       "hazmat": false
      },
-     "home": "YQM",
+     "home": "KEN",
      "home_by": null,
-     "operational_group": "Dedicated",
-     "dispatch_note": "Home in Moncton Thu. No restarts on the road."
+     "power_unit": "201"
     }
    ],
-   "onboard": [
-    {
-     "ref": "NB-2290",
-     "to": "BOS",
-     "weight_lb": 40000,
-     "linear_ft": 50,
-     "deliver_open": "2026-11-30T19:00:00-05:00",
-     "deliver_close": "2026-12-01T10:00:00-05:00",
-     "revenue_usd": 1690,
-     "dwell_h": 1.5,
-     "note": "Booked; revenue earned on delivery"
-    }
-   ],
-   "demo_story": "Canadian-domiciled truck in the US: cabotage blocks US domestic reloads; Canadian HOS while in Canada.",
-   "trip_end": {
-    "city": "YQM",
-    "by": "2026-12-03T18:00:00-05:00",
-    "reason": "Home terminal (Moncton)"
-   },
+   "onboard": [],
+   "demo_story": "Hero: Kentville \u2192 Mississauga with our own frozen freight, then a US backhaul from the load boards to bring the trailer home full.",
+   "home_terminal": "KEN",
    "telematics": {
-    "provider": "Samsara",
-    "last_ping": "2026-11-30T06:56:00-05:00",
-    "fuel_level_pct": 90,
-    "odometer_mi": 428817
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:53:00-04:00",
+    "fuel_level_pct": 65,
+    "odometer_mi": 435205
+   },
+   "trip_end": {
+    "city": "KEN",
+    "by": "2026-12-04T18:00:00-04:00",
+    "reason": "Home terminal, weekend home time"
    }
   },
   {
-   "id": "T-104",
-   "unit": "Freightliner Cascadia #104",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "BUF",
-   "heading": "Open",
-   "status": "Empty \u2014 Buffalo yard",
+   "id": "T-202",
+   "unit": "Kenworth T680 #202 (multi-temp)",
+   "equipment": "reefer",
+   "temp_zones": 2,
+   "trailer": "53' reefer \u00b7 2-zone",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "YQM",
+   "heading": "Moncton, NB",
+   "status": "Empty at the Moncton terminal",
+   "tms_status": "AVAIL",
    "team": false,
    "drivers": [
     {
-     "name": "D. Kowalski",
+     "id": "LGAUDE",
+     "name": "L. Gaudet",
+     "operational_group": "LH-CAN",
+     "dispatch_note": "Multi-temp unit. Prefers Quebec runs, back in Moncton Thu. No US.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
      "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 61,
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 55,
       "drive_since_break_h": 0,
-      "ruleset_now": "US",
+      "ruleset_now": "CA",
       "onduty_by_day_h": [
-       0.8,
        1.6,
-       1.0,
-       0.8,
-       0.8,
-       1.5,
-       1.2,
-       1.4
+       3.2,
+       1.8,
+       1.8,
+       2.8,
+       2.0,
+       1.9
       ]
      },
      "credentials": {
@@ -301,982 +172,1225 @@
       "twic": false,
       "hazmat": false
      },
-     "home": null,
+     "home": "KEN",
      "home_by": null,
-     "operational_group": "S-LH-USA",
-     "dispatch_note": "No passport. Max 2 days out this week."
+     "power_unit": "202"
     }
    ],
    "onboard": [],
-   "demo_story": "Driver has no passport or FAST card: every Canada load fails the border check.",
-   "trip_end": {
-    "city": "BUF",
-    "by": "2026-12-04T18:00:00-05:00",
-    "reason": "Back at the Buffalo yard"
-   },
+   "demo_story": "Two-zone reefer: frozen and fresh freight can share the trailer. LH-CAN group: Canadian lanes only.",
+   "home_terminal": "KEN",
    "telematics": {
-    "provider": "Geotab",
-    "last_ping": "2026-11-30T06:52:00-05:00",
-    "fuel_level_pct": 57,
-    "odometer_mi": 265728
+    "provider": "Motive",
+    "last_ping": "2026-11-30T06:56:00-04:00",
+    "fuel_level_pct": 80,
+    "odometer_mi": 437386
+   },
+   "trip_end": {
+    "city": "YQM",
+    "by": "2026-12-03T18:00:00-04:00",
+    "reason": "Back at the Moncton terminal"
    }
   },
   {
-   "id": "T-105",
-   "unit": "International LT #105",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "MEM",
-   "heading": "Open",
-   "status": "Empty \u2014 70-hour cycle almost used",
-   "team": false,
-   "drivers": [
-    {
-     "name": "S. Patel",
-     "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 6.5,
-      "drive_since_break_h": 0,
-      "ruleset_now": "US",
-      "onduty_by_day_h": [
-       1.5,
-       2.6,
-       11.7,
-       7.7,
-       8.9,
-       10.8,
-       9.3,
-       11.0
-      ]
-     },
-     "credentials": {
-      "passport": true,
-      "fast_card": false,
-      "twic": false,
-      "hazmat": false
-     },
-     "home": null,
-     "home_by": null,
-     "operational_group": "Dedicated",
-     "dispatch_note": "Low on hours, wants the restart at home in Memphis."
-    }
-   ],
-   "onboard": [],
-   "demo_story": "Low on the 70-hour cycle: a 34-hour restart is part of every plan; short loads compete with long ones.",
-   "trip_end": {
-    "city": "MEM",
-    "by": "2026-12-05T18:00:00-05:00",
-    "reason": "Home time (Memphis)"
-   },
-   "telematics": {
-    "provider": "Samsara",
-    "last_ping": "2026-11-30T06:50:00-05:00",
-    "fuel_level_pct": 79,
-    "odometer_mi": 227391
-   }
-  },
-  {
-   "id": "T-106",
-   "unit": "Peterbilt 579 #106",
+   "id": "T-203",
+   "unit": "Freightliner Cascadia #203",
    "equipment": "reefer",
+   "temp_zones": 1,
    "trailer": "53' reefer",
    "payload_lb": 43500,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "FAT",
-   "heading": "Open",
-   "status": "Empty reefer \u2014 Fresno",
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "YYZ",
+   "heading": "Kentville, NS",
+   "status": "Just delivered in Mississauga \u2014 empty",
+   "tms_status": "DEPCONS",
    "team": false,
    "drivers": [
     {
-     "name": "L. Nguyen",
-     "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 50,
-      "drive_since_break_h": 0,
-      "ruleset_now": "US",
-      "onduty_by_day_h": [
-       3.2,
-       3.5,
-       1.9,
-       2.4,
-       2.5,
-       2.0,
-       2.4,
-       2.1
-      ]
-     },
-     "credentials": {
-      "passport": true,
-      "fast_card": false,
-      "twic": false,
-      "hazmat": false
-     },
-     "home": null,
-     "home_by": null,
+     "id": "RBOUDR",
+     "name": "R. Boudreau",
      "operational_group": "S-LH-USA",
-     "dispatch_note": "Won't haul frozen poultry."
-    }
-   ],
-   "onboard": [],
-   "demo_story": "Reefer: different load pool, reefer-unit fuel burn, California diesel prices.",
-   "trip_end": {
-    "city": "FAT",
-    "by": "2026-12-04T18:00:00-05:00",
-    "reason": "Back at the Fresno terminal"
-   },
-   "telematics": {
-    "provider": "Samsara",
-    "last_ping": "2026-11-30T06:58:00-05:00",
-    "fuel_level_pct": 38,
-    "odometer_mi": 265410
-   }
-  },
-  {
-   "id": "T-107",
-   "unit": "Kenworth W990 #107",
-   "equipment": "flatbed",
-   "trailer": "48' flatbed",
-   "payload_lb": 48000,
-   "linear_ft": 48,
-   "division": "US",
-   "location": "HOU",
-   "heading": "Open",
-   "status": "Empty flatbed \u2014 Houston",
-   "team": false,
-   "drivers": [
-    {
-     "name": "B. Thompson",
+     "dispatch_note": "No passport. Home in Kentville by Thu.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
      "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 55,
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 48,
       "drive_since_break_h": 0,
-      "ruleset_now": "US",
+      "ruleset_now": "CA",
       "onduty_by_day_h": [
-       1.6,
-       2.1,
-       1.7,
-       1.7,
-       1.5,
-       1.6,
-       2.6,
-       2.2
+       2.4,
+       2.4,
+       3.8,
+       2.8,
+       3.9,
+       3.2,
+       3.5
       ]
      },
      "credentials": {
-      "passport": true,
+      "passport": false,
       "fast_card": false,
       "twic": false,
       "hazmat": false
      },
-     "home": null,
+     "home": "KEN",
      "home_by": null,
-     "operational_group": "Dedicated",
-     "dispatch_note": "No tarping over 45,000 lb."
+     "power_unit": "203"
     }
    ],
    "onboard": [],
-   "demo_story": "Flatbed: weight is the binding limit (48,000 lb payload); overweight loads need permits.",
-   "trip_end": {
-    "city": "HOU",
-    "by": "2026-12-04T18:00:00-05:00",
-    "reason": "Back at the Houston yard"
-   },
+   "demo_story": "Needs freight back east. No passport, so every US backhaul fails the border check \u2014 our eastbound docked freight is the answer.",
+   "home_terminal": "KEN",
    "telematics": {
     "provider": "Geotab",
-    "last_ping": "2026-11-30T06:50:00-05:00",
-    "fuel_level_pct": 48,
-    "odometer_mi": 629373
+    "last_ping": "2026-11-30T06:54:00-04:00",
+    "fuel_level_pct": 63,
+    "odometer_mi": 499267
+   },
+   "trip_end": {
+    "city": "KEN",
+    "by": "2026-12-03T18:00:00-04:00",
+    "reason": "Home terminal"
    }
   },
   {
-   "id": "T-108",
-   "unit": "Volvo VNL #108 (team)",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "HAR",
-   "heading": "Open",
-   "status": "Empty \u2014 team drivers, Harrisburg",
+   "id": "T-204",
+   "unit": "Volvo VNL #204 (team)",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "YUL",
+   "heading": "Kentville, NS",
+   "status": "Team, just delivered in Montreal \u2014 empty",
+   "tms_status": "DEPCONS",
    "team": true,
    "drivers": [
     {
-     "name": "A. Moreau",
+     "id": "ACORMI",
+     "name": "A. Cormier",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Team. Back in Kentville by Thu 18:00.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
      "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 62,
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 60,
       "drive_since_break_h": 0,
-      "ruleset_now": "US",
+      "ruleset_now": "CA",
       "onduty_by_day_h": [
-       1.1,
-       0.7,
-       1.2,
-       0.7,
-       0.9,
+       1.8,
+       1.3,
        1.4,
-       1.1,
-       1.0
+       1.7,
+       1.0,
+       1.0,
+       1.8
       ]
      },
      "credentials": {
       "passport": true,
-      "fast_card": false,
+      "fast_card": true,
       "twic": false,
       "hazmat": false
      },
-     "home": null,
+     "home": "KEN",
      "home_by": null,
-     "operational_group": "S-LH-USA",
-     "dispatch_note": "Team. Must be in Ontario CA Fri for the dedicated pickup."
+     "power_unit": "204"
     },
     {
-     "name": "K. Moreau",
+     "id": "PCORMI",
+     "name": "P. Cormier",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
      "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
+      "drive_left_h": 13,
+      "window_left_h": 16,
       "cycle_left_h": 64,
       "drive_since_break_h": 0,
-      "ruleset_now": "US",
+      "ruleset_now": "CA",
       "onduty_by_day_h": [
-       0.9,
-       1.0,
        1.0,
        0.6,
-       0.5,
-       0.7,
-       0.7,
-       0.6
+       0.6,
+       1.0,
+       1.1,
+       0.6,
+       1.1
       ]
      },
      "credentials": {
       "passport": true,
-      "fast_card": false,
+      "fast_card": true,
       "twic": false,
       "hazmat": false
      },
-     "home": null,
+     "home": "KEN",
      "home_by": null,
-     "operational_group": "S-LH-USA",
-     "dispatch_note": "Team. Must be in Ontario CA Fri for the dedicated pickup."
+     "power_unit": "204"
     }
    ],
    "onboard": [],
-   "demo_story": "Team: hours of service rarely bind, so long coast-to-coast runs win.",
-   "trip_end": {
-    "city": "ONT",
-    "by": "2026-12-04T18:00:00-05:00",
-    "reason": "Next assignment: dedicated pickup in Ontario, CA"
-   },
-   "telematics": {
-    "provider": "Motive",
-    "last_ping": "2026-11-30T06:51:00-05:00",
-    "fuel_level_pct": 78,
-    "odometer_mi": 288386
-   }
-  },
-  {
-   "id": "T-109",
-   "unit": "Freightliner Cascadia #109",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "DFW",
-   "heading": "Open",
-   "status": "Empty \u2014 Dallas",
-   "team": false,
-   "drivers": [
-    {
-     "name": "C. Ramirez",
-     "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 48,
-      "drive_since_break_h": 0,
-      "ruleset_now": "US",
-      "onduty_by_day_h": [
-       3.4,
-       3.3,
-       2.2,
-       2.9,
-       2.3,
-       3.4,
-       2.5,
-       2.1
-      ]
-     },
-     "credentials": {
-      "passport": true,
-      "fast_card": false,
-      "twic": false,
-      "hazmat": false
-     },
-     "home": null,
-     "home_by": null,
-     "operational_group": "P&D",
-     "dispatch_note": "Working local 12/01-12/04, home nightly."
-    }
-   ],
-   "onboard": [],
-   "demo_story": "Domestic baseline. Competes with T-101's Dallas detour for the same freight.",
-   "trip_end": {
-    "city": "DFW",
-    "by": "2026-12-03T18:00:00-05:00",
-    "reason": "Back at the Dallas terminal"
-   },
-   "telematics": {
-    "provider": "Samsara",
-    "last_ping": "2026-11-30T06:51:00-05:00",
-    "fuel_level_pct": 67,
-    "odometer_mi": 190513
-   }
-  },
-  {
-   "id": "T-110",
-   "unit": "Mack Anthem #110",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "CMH",
-   "heading": "Atlanta, GA",
-   "status": "Loaded \u2014 42,000 lb to Forest Park, GA",
-   "team": false,
-   "drivers": [
-    {
-     "name": "E. Brooks",
-     "hos": {
-      "drive_left_h": 11,
-      "window_left_h": 14,
-      "cycle_left_h": 40,
-      "drive_since_break_h": 0,
-      "ruleset_now": "US",
-      "onduty_by_day_h": [
-       2.9,
-       3.9,
-       3.0,
-       3.9,
-       4.9,
-       3.4,
-       2.9,
-       5.2
-      ]
-     },
-     "credentials": {
-      "passport": true,
-      "fast_card": false,
-      "twic": false,
-      "hazmat": false
-     },
-     "home": null,
-     "home_by": null,
-     "operational_group": "Dedicated",
-     "dispatch_note": "Back in Columbus by Fri."
-    }
-   ],
-   "onboard": [
-    {
-     "ref": "OH-7781",
-     "to": "ATL",
-     "weight_lb": 42000,
-     "linear_ft": 52,
-     "deliver_open": "2026-12-01T07:00:00-05:00",
-     "deliver_close": "2026-12-01T13:00:00-05:00",
-     "revenue_usd": 1520,
-     "dwell_h": 1.5,
-     "note": "Booked; revenue earned on delivery"
-    }
-   ],
-   "demo_story": "Reloads in Atlanta on Tuesday \u2014 competes with T-101 for the Tuesday Atlanta freight.",
-   "trip_end": {
-    "city": "CMH",
-    "by": "2026-12-04T18:00:00-05:00",
-    "reason": "Back at the Columbus terminal"
-   },
+   "demo_story": "Team in Montreal: our Montreal \u2192 Maritimes freight vs. a quick US backhaul through Albany.",
+   "home_terminal": "KEN",
    "telematics": {
     "provider": "Geotab",
-    "last_ping": "2026-11-30T06:58:00-05:00",
-    "fuel_level_pct": 43,
-    "odometer_mi": 519409
+    "last_ping": "2026-11-30T06:56:00-04:00",
+    "fuel_level_pct": 48,
+    "odometer_mi": 587570
+   },
+   "trip_end": {
+    "city": "KEN",
+    "by": "2026-12-03T18:00:00-04:00",
+    "reason": "Home terminal"
    }
   },
   {
-   "id": "T-111",
-   "unit": "Freightliner Cascadia #111",
-   "equipment": "van",
-   "trailer": "53' dry van",
-   "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "KNX",
-   "heading": "Charlotte, NC",
-   "status": "BROKEN DOWN \u2014 I-40 near Knoxville, TN",
-   "down": true,
+   "id": "T-205",
+   "unit": "International LT #205",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "KEN",
+   "heading": "Kentville, NS",
+   "status": "Loading at Kentville \u2014 14 pallets FRESH34 to Belleville",
+   "tms_status": "ARRSHIP",
    "team": false,
    "drivers": [
     {
-     "name": "T. Walker",
+     "id": "JLEBLA",
+     "name": "J. LeBlanc",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Won't haul frozen seafood. Back in Kentville by Fri.",
+     "status": "ASSGN",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
      "hos": {
-      "drive_left_h": 7.5,
-      "window_left_h": 10.5,
-      "cycle_left_h": 41,
-      "drive_since_break_h": 3.5,
-      "ruleset_now": "US",
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 58,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
       "onduty_by_day_h": [
-       4,
-       3,
-       4,
-       3,
-       4,
-       3,
-       4,
-       4
+       2.3,
+       1.9,
+       1.7,
+       1.2,
+       1.1,
+       2.4,
+       1.4
       ]
      },
      "credentials": {
       "passport": true,
-      "fast_card": false,
+      "fast_card": true,
       "twic": false,
       "hazmat": false
      },
-     "home": "CMH",
+     "home": "KEN",
      "home_by": null,
-     "operational_group": "Dedicated",
-     "dispatch_note": "Truck at Knoxville dealer."
+     "power_unit": "205"
     }
    ],
    "onboard": [
     {
-     "ref": "TN-4410",
-     "to": "CLT",
-     "weight_lb": 38000,
-     "linear_ft": 46,
-     "deliver_open": "2026-12-01T08:00:00-05:00",
-     "deliver_close": "2026-12-01T20:00:00-05:00",
-     "revenue_usd": 1480,
+     "ref": "1A0101734",
+     "to": "BEL",
+     "pallets": 14,
+     "weight_lb": 17500,
+     "temp": "FRESH34",
+     "deliver_open": "2026-12-01T09:00:00-04:00",
+     "deliver_close": "2026-12-02T03:00:00-04:00",
+     "revenue": 3290,
      "dwell_h": 1.5,
-     "note": "Customer: Piedmont Home Centers DC \u2014 retail replenishment, must arrive by Tue 20:00"
+     "note": "Island potatoes for Belleville Fresh Market",
+     "linear_ft": 28
     }
    ],
-   "demo_story": "Broken down with a loaded trailer: who can rescue the load in time, and what does it cost the fleet?",
+   "demo_story": "12 pallet positions free on a FRESH34 trailer: fresh freight fits, frozen doesn't (single-temperature unit).",
+   "home_terminal": "KEN",
+   "telematics": {
+    "provider": "Geotab",
+    "last_ping": "2026-11-30T06:51:00-04:00",
+    "fuel_level_pct": 63,
+    "odometer_mi": 362499
+   },
+   "trip_end": {
+    "city": "KEN",
+    "by": "2026-12-04T18:00:00-04:00",
+    "reason": "Home terminal"
+   }
+  },
+  {
+   "id": "T-206",
+   "unit": "Freightliner M2 #206",
+   "equipment": "van",
+   "temp_zones": 0,
+   "trailer": "53' dry van",
+   "payload_lb": 45000,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "YHZ",
+   "heading": "Halifax, NS",
+   "status": "Empty dry van at Halifax",
+   "tms_status": "AVAIL",
+   "team": false,
+   "drivers": [
+    {
+     "id": "KMURPH",
+     "name": "K. Murphy",
+     "operational_group": "P&D",
+     "dispatch_note": "Working local 12/01-12/04, home nightly.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
+     "hos": {
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 40,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
+      "onduty_by_day_h": [
+       4.9,
+       3.4,
+       5.4,
+       4.6,
+       3.5,
+       3.1,
+       5.0
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "KEN",
+     "home_by": null,
+     "power_unit": "206"
+    }
+   ],
+   "onboard": [],
+   "demo_story": "P&D driver: local customer pickups only. Dry van can't take reefer freight.",
+   "home_terminal": "KEN",
    "telematics": {
     "provider": "Samsara",
-    "last_ping": "2026-11-30T06:42:00-05:00",
-    "fuel_level_pct": 61,
-    "odometer_mi": 512340,
+    "last_ping": "2026-11-30T06:53:00-04:00",
+    "fuel_level_pct": 90,
+    "odometer_mi": 336444
+   },
+   "trip_end": {
+    "city": "YHZ",
+    "by": "2026-12-01T18:00:00-04:00",
+    "reason": "Home nightly (Halifax)"
+   }
+  },
+  {
+   "id": "T-207",
+   "unit": "Kenworth T680 #207",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "BOS",
+   "heading": "Moncton, NB",
+   "status": "Just delivered in Chelsea, MA \u2014 empty",
+   "tms_status": "DEPCONS",
+   "team": false,
+   "drivers": [
+    {
+     "id": "TFRASE",
+     "name": "T. Fraser",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Back in Moncton by Wed 18:00.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
+     "hos": {
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 50,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
+      "onduty_by_day_h": [
+       1.9,
+       2.2,
+       3.0,
+       3.7,
+       3.1,
+       2.3,
+       3.8
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "KEN",
+     "home_by": null,
+     "power_unit": "207"
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Canadian truck in Boston: US domestic loads are blocked (cabotage); a US \u2192 Maritimes backhaul from the boards pays the way home.",
+   "home_terminal": "KEN",
+   "telematics": {
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:57:00-04:00",
+    "fuel_level_pct": 58,
+    "odometer_mi": 330856
+   },
+   "trip_end": {
+    "city": "YQM",
+    "by": "2026-12-02T18:00:00-04:00",
+    "reason": "Back at the Moncton terminal"
+   }
+  },
+  {
+   "id": "T-208",
+   "unit": "Mack Anthem #208",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "YSJ",
+   "heading": "Kentville, NS",
+   "status": "Empty at Saint John \u2014 almost out of weekly hours",
+   "tms_status": "AVAIL",
+   "team": false,
+   "drivers": [
+    {
+     "id": "NPATEL",
+     "name": "N. Patel",
+     "operational_group": "LH-CAN",
+     "dispatch_note": "Low on hours, wants the 36-hour reset at home in Kentville.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
+     "hos": {
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 7,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
+      "onduty_by_day_h": [
+       8.9,
+       7.1,
+       9.5,
+       11.1,
+       7.5,
+       8.6,
+       10.4
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "KEN",
+     "home_by": null,
+     "power_unit": "208"
+    }
+   ],
+   "onboard": [],
+   "demo_story": "7 h left on the 70-hour cycle: the reset decides which loads work.",
+   "home_terminal": "KEN",
+   "telematics": {
+    "provider": "Motive",
+    "last_ping": "2026-11-30T06:55:00-04:00",
+    "fuel_level_pct": 37,
+    "odometer_mi": 594705
+   },
+   "trip_end": {
+    "city": "KEN",
+    "by": "2026-12-04T18:00:00-04:00",
+    "reason": "Home terminal"
+   }
+  },
+  {
+   "id": "T-209",
+   "unit": "Volvo VNL #209",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "CHA",
+   "heading": "Kentville, NS",
+   "status": "Empty in Charlottetown",
+   "tms_status": "AVAIL",
+   "team": false,
+   "drivers": [
+    {
+     "id": "ESILVA",
+     "name": "E. Silva",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Posted loads only. Back in Kentville by Fri.",
+     "status": "AVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
+     "hos": {
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 57,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
+      "onduty_by_day_h": [
+       1.8,
+       1.2,
+       1.5,
+       2.2,
+       2.4,
+       1.9,
+       2.0
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "KEN",
+     "home_by": null,
+     "power_unit": "209"
+    }
+   ],
+   "onboard": [],
+   "demo_story": "Island potato pickups (FRESH34) waiting at shippers: customer freight to Montreal and Mississauga.",
+   "home_terminal": "KEN",
+   "telematics": {
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:48:00-04:00",
+    "fuel_level_pct": 65,
+    "odometer_mi": 446714
+   },
+   "trip_end": {
+    "city": "KEN",
+    "by": "2026-12-04T18:00:00-04:00",
+    "reason": "Home terminal"
+   }
+  },
+  {
+   "id": "T-210",
+   "unit": "Freightliner Cascadia #210",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "YQB",
+   "heading": "Kentville, NS",
+   "status": "Loaded \u2014 24 pallets FROZEN-10 seafood to Montreal",
+   "tms_status": "DEPSHIP",
+   "team": false,
+   "drivers": [
+    {
+     "id": "DROY",
+     "name": "D. Roy",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Back in Kentville by Fri.",
+     "status": "ASSGN",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
+     "hos": {
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 45,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
+      "onduty_by_day_h": [
+       3.9,
+       2.6,
+       2.3,
+       2.2,
+       4.8,
+       4.2,
+       5.0
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "KEN",
+     "home_by": null,
+     "power_unit": "210"
+    }
+   ],
+   "onboard": [
+    {
+     "ref": "1A0101688",
+     "to": "YUL",
+     "pallets": 24,
+     "weight_lb": 38400,
+     "temp": "FROZEN-10",
+     "deliver_open": "2026-11-30T13:00:00-04:00",
+     "deliver_close": "2026-12-01T09:00:00-04:00",
+     "revenue": 4560,
+     "dwell_h": 1.5,
+     "note": "Frozen seafood for Montr\u00e9al \u00c9picerie DC",
+     "linear_ft": 48
+    }
+   ],
+   "demo_story": "Reloads in Montreal: competes with T-204 for the same eastbound freight.",
+   "home_terminal": "KEN",
+   "telematics": {
+    "provider": "Samsara",
+    "last_ping": "2026-11-30T06:47:00-04:00",
+    "fuel_level_pct": 82,
+    "odometer_mi": 306286
+   },
+   "trip_end": {
+    "city": "KEN",
+    "by": "2026-12-04T18:00:00-04:00",
+    "reason": "Home terminal"
+   }
+  },
+  {
+   "id": "T-211",
+   "unit": "Freightliner Cascadia #211",
+   "equipment": "reefer",
+   "temp_zones": 1,
+   "trailer": "53' reefer",
+   "payload_lb": 43500,
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "EDM",
+   "heading": "Kentville, NS",
+   "status": "BROKEN DOWN \u2014 TCH 185 near Edmundston, NB",
+   "tms_status": "UNAVAIL",
+   "team": false,
+   "drivers": [
+    {
+     "id": "WBERGE",
+     "name": "W. Bergeron",
+     "operational_group": "S-LH-USA",
+     "dispatch_note": "Truck at the Edmundston dealer.",
+     "status": "UNAVAIL",
+     "planned_time_available": "2026-11-30T07:00:00-04:00",
+     "hos": {
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 41,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
+      "onduty_by_day_h": [
+       2.6,
+       4.7,
+       4.2,
+       5.0,
+       3.6,
+       6.0,
+       2.8
+      ]
+     },
+     "credentials": {
+      "passport": true,
+      "fast_card": true,
+      "twic": false,
+      "hazmat": false
+     },
+     "home": "KEN",
+     "home_by": null,
+     "power_unit": "211"
+    }
+   ],
+   "onboard": [
+    {
+     "ref": "1A0101702",
+     "to": "YUL",
+     "pallets": 26,
+     "weight_lb": 41600,
+     "temp": "FROZEN-10",
+     "deliver_open": "2026-12-01T07:00:00-04:00",
+     "deliver_close": "2026-12-01T19:00:00-04:00",
+     "revenue": 4940,
+     "dwell_h": 1.5,
+     "note": "Frozen seafood for Montr\u00e9al \u00c9picerie DC \u2014 must arrive by Tue 19:00",
+     "linear_ft": 52
+    }
+   ],
+   "demo_story": "Broken down with a full frozen trailer: who can rescue it in time, and at what cost to the fleet?",
+   "home_terminal": "KEN",
+   "telematics": {
+    "provider": "Motive",
+    "last_ping": "2026-11-30T06:49:00-04:00",
+    "fuel_level_pct": 89,
+    "odometer_mi": 263353,
     "fault_codes": [
-     "SPN 157 FMI 1 \u2014 fuel rail pressure low",
+     "SPN 3251 FMI 0 \u2014 DPF pressure high",
      "Engine derate active"
     ]
    },
    "trip_end": {
-    "city": "CMH",
-    "by": "2026-12-04T18:00:00-05:00",
-    "reason": "Back at the Columbus terminal"
-   }
+    "city": "KEN",
+    "by": "2026-12-04T18:00:00-04:00",
+    "reason": "Home terminal"
+   },
+   "down": true
   },
   {
-   "id": "T-112",
-   "unit": "Freightliner Cascadia #112",
+   "id": "T-212",
+   "unit": "Freightliner M2 #212",
    "equipment": "van",
+   "temp_zones": 0,
    "trailer": "53' dry van",
    "payload_lb": 45000,
-   "linear_ft": 53,
-   "division": "US",
-   "location": "IND",
-   "heading": "Chicago, IL",
-   "status": "Empty \u2014 just delivered in Indianapolis",
+   "pallet_positions": 26,
+   "linear_ft": 52,
+   "division": "CA",
+   "location": "SYD",
+   "heading": "Sydney, NS",
+   "status": "Driver off until 10:00 \u2014 dry van at Sydney",
+   "tms_status": "UNAVAIL",
    "team": false,
    "drivers": [
     {
-     "name": "M. Haddad",
+     "id": "GMACNE",
+     "name": "G. MacNeil",
+     "operational_group": "P&D",
+     "dispatch_note": "Available from 10:00 today. Home in Sydney by Tue 20:00.",
+     "status": "UNAVAIL",
+     "planned_time_available": "2026-11-30T10:00:00-04:00",
      "hos": {
-      "drive_left_h": 8.5,
-      "window_left_h": 11,
-      "cycle_left_h": 38,
-      "drive_since_break_h": 2,
-      "ruleset_now": "US",
+      "drive_left_h": 13,
+      "window_left_h": 16,
+      "cycle_left_h": 52,
+      "drive_since_break_h": 0,
+      "ruleset_now": "CA",
       "onduty_by_day_h": [
-       5,
-       6,
-       4,
-       4,
-       3,
-       4,
-       3,
-       3
+       2.2,
+       2.5,
+       2.8,
+       2.5,
+       2.5,
+       2.6,
+       2.8
       ]
      },
      "credentials": {
       "passport": true,
-      "fast_card": false,
+      "fast_card": true,
       "twic": false,
       "hazmat": false
      },
-     "home": "CHI",
+     "home": "KEN",
      "home_by": null,
-     "operational_group": "P&D",
-     "dispatch_note": "Home in Joliet Wed by 18:00. Available from 09:00 today."
+     "power_unit": "212"
     }
    ],
    "onboard": [],
-   "demo_story": "Short regional decision: go straight home to Joliet with a paid load, or take a detour via St. Louis.",
+   "demo_story": "Regional dry run with a late start: Sydney \u2192 Truro customer freight and back.",
+   "home_terminal": "KEN",
    "telematics": {
     "provider": "Motive",
-    "last_ping": "2026-11-30T06:54:00-05:00",
-    "fuel_level_pct": 44,
-    "odometer_mi": 288410
+    "last_ping": "2026-11-30T06:49:00-04:00",
+    "fuel_level_pct": 77,
+    "odometer_mi": 214016
    },
    "trip_end": {
-    "city": "CHI",
-    "by": "2026-12-02T18:00:00-05:00",
-    "reason": "Home time (driver lives near Joliet)"
+    "city": "SYD",
+    "by": "2026-12-01T20:00:00-04:00",
+    "reason": "Home (Sydney)"
    }
   }
  ],
  "on_schedule": [
   {
-   "id": "T-113",
-   "equipment": "van",
-   "location": "DEN",
-   "destination": "OKC",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Denver, CO \u2192 Oklahoma City, OK",
-   "detail": "ETA 2026-11-30T20:32:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T20:32:00-05:00",
-   "driver": "J. Ortiz",
-   "division": "US"
-  },
-  {
-   "id": "T-114",
-   "equipment": "van",
-   "location": "MSY",
-   "destination": "DFW",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 New Orleans, LA \u2192 Dallas, TX",
-   "detail": "ETA 2026-11-30T16:17:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T16:17:00-05:00",
-   "driver": "P. Nowak",
-   "division": "US"
-  },
-  {
-   "id": "T-115",
-   "equipment": "van",
-   "location": "BHM",
-   "destination": "SAT",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Birmingham, AL \u2192 San Antonio, TX",
-   "detail": "ETA 2026-12-01T00:33:00-05:00 \u00b7 on time",
-   "next_event": "2026-12-01T00:33:00-05:00",
-   "driver": "D. Chen",
-   "division": "US"
-  },
-  {
-   "id": "T-116",
-   "equipment": "van",
-   "location": "RDU",
-   "destination": "PHL",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Raleigh, NC \u2192 Philadelphia, PA",
-   "detail": "ETA 2026-11-30T10:24:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T10:24:00-05:00",
-   "driver": "A. Rossi",
-   "division": "US"
-  },
-  {
-   "id": "T-117",
-   "equipment": "van",
-   "location": "RDU",
-   "destination": "PHL",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Raleigh, NC \u2192 Philadelphia, PA",
-   "detail": "ETA 2026-11-30T09:26:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T09:26:00-05:00",
-   "driver": "K. Johnson",
-   "division": "US"
-  },
-  {
-   "id": "T-118",
-   "equipment": "van",
-   "location": "LRD",
-   "destination": "DFW",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Laredo, TX \u2192 Dallas, TX",
-   "detail": "ETA 2026-11-30T12:57:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T12:57:00-05:00",
-   "driver": "L. Martin",
-   "division": "US"
-  },
-  {
-   "id": "T-119",
-   "equipment": "van",
-   "location": "IND",
-   "destination": "MEM",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Indianapolis, IN \u2192 Memphis, TN",
-   "detail": "ETA 2026-11-30T13:23:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T13:23:00-05:00",
-   "driver": "S. Gagnon",
-   "division": "US"
-  },
-  {
-   "id": "T-120",
-   "equipment": "van",
-   "location": "BNA",
-   "destination": "CMH",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Nashville, TN \u2192 Columbus, OH",
-   "detail": "ETA 2026-11-30T10:11:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T10:11:00-05:00",
-   "driver": "R. Singh",
-   "division": "US"
-  },
-  {
-   "id": "T-121",
-   "equipment": "van",
-   "location": "GEG",
-   "destination": "KNT",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Spokane, WA \u2192 Kent, WA",
-   "detail": "ETA 2026-11-30T11:46:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T11:46:00-05:00",
-   "driver": "T. Brown",
-   "division": "US"
-  },
-  {
-   "id": "T-122",
+   "id": "T-213",
    "equipment": "reefer",
-   "location": "BOS",
-   "destination": "PIT",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Boston, MA \u2192 Pittsburgh, PA",
-   "detail": "ETA 2026-11-30T21:56:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T21:56:00-05:00",
-   "driver": "M. Lopez",
-   "division": "US"
+   "location": "YFC",
+   "destination": "SYD",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Fredericton, NB \u2192 Sydney, NS",
+   "detail": "ETA 2026-11-30T10:54:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T10:54:00-04:00",
+   "driver": "J. Arsenault",
+   "division": "CA"
   },
   {
-   "id": "T-123",
-   "equipment": "flatbed",
-   "location": "YSJ",
+   "id": "T-214",
+   "equipment": "reefer",
+   "location": "CHA",
+   "destination": "YSJ",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Charlottetown, PE \u2192 Saint John, NB",
+   "detail": "ETA 2026-11-30T08:54:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T08:54:00-04:00",
+   "driver": "P. Comeau",
+   "division": "CA"
+  },
+  {
+   "id": "T-215",
+   "equipment": "van",
+   "location": "BOS",
+   "destination": "YQM",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Chelsea, MA \u2192 Moncton, NB",
+   "detail": "ETA 2026-11-30T09:50:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T09:50:00-04:00",
+   "driver": "D. Chiasson",
+   "division": "CA"
+  },
+  {
+   "id": "T-216",
+   "equipment": "van",
+   "location": "YYZ",
+   "destination": "SHY",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Mississauga, ON \u2192 Saint-Hyacinthe, QC",
+   "detail": "ETA 2026-11-30T23:05:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T23:05:00-04:00",
+   "driver": "A. Doucet",
+   "division": "CA"
+  },
+  {
+   "id": "T-217",
+   "equipment": "reefer",
+   "location": "TRU",
+   "destination": "YSJ",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Truro, NS \u2192 Saint John, NB",
+   "detail": "ETA 2026-11-30T09:55:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T09:55:00-04:00",
+   "driver": "K. Hebert",
+   "division": "CA"
+  },
+  {
+   "id": "T-218",
+   "equipment": "reefer",
+   "location": "ALB",
    "destination": "PWM",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Saint John, NB \u2192 Portland, ME",
-   "detail": "ETA 2026-11-30T11:26:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T11:26:00-05:00",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Albany, NY \u2192 Portland, ME",
+   "detail": "ETA 2026-11-30T09:24:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T09:24:00-04:00",
+   "driver": "L. Martin",
+   "division": "CA"
+  },
+  {
+   "id": "T-219",
+   "equipment": "reefer",
+   "location": "TRU",
+   "destination": "YFC",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Truro, NS \u2192 Fredericton, NB",
+   "detail": "ETA 2026-11-30T08:50:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T08:50:00-04:00",
+   "driver": "S. Gagnon",
+   "division": "CA"
+  },
+  {
+   "id": "T-220",
+   "equipment": "reefer",
+   "location": "BUF",
+   "destination": "YSJ",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Buffalo, NY \u2192 Saint John, NB",
+   "detail": "ETA 2026-12-01T03:11:00-04:00 \u00b7 on time",
+   "next_event": "2026-12-01T03:11:00-04:00",
+   "driver": "R. Singh",
+   "division": "CA"
+  },
+  {
+   "id": "T-221",
+   "equipment": "reefer",
+   "location": "SYD",
+   "destination": "YSJ",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Sydney, NS \u2192 Saint John, NB",
+   "detail": "ETA 2026-11-30T10:33:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T10:33:00-04:00",
+   "driver": "T. Brown",
+   "division": "CA"
+  },
+  {
+   "id": "T-222",
+   "equipment": "van",
+   "location": "ALB",
+   "destination": "TRU",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Albany, NY \u2192 Truro, NS",
+   "detail": "ETA 2026-12-01T02:10:00-04:00 \u00b7 on time",
+   "next_event": "2026-12-01T02:10:00-04:00",
+   "driver": "M. Landry",
+   "division": "CA"
+  },
+  {
+   "id": "T-223",
+   "equipment": "reefer",
+   "location": "PWM",
+   "destination": "PHL",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Portland, ME \u2192 Philadelphia, PA",
+   "detail": "ETA 2026-11-30T11:45:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T11:45:00-04:00",
    "driver": "E. Wilson",
    "division": "CA"
   },
   {
-   "id": "T-124",
-   "equipment": "van",
-   "location": "MEM",
-   "destination": "SAV",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Memphis, TN \u2192 Savannah, GA",
-   "detail": "ETA 2026-11-30T21:58:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T21:58:00-05:00",
+   "id": "T-224",
+   "equipment": "reefer",
+   "location": "YXU",
+   "destination": "TAU",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 London, ON \u2192 Taunton, MA",
+   "detail": "ETA 2026-11-30T23:20:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T23:20:00-04:00",
    "driver": "F. Dubois",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-125",
-   "equipment": "van",
-   "location": "YXU",
-   "destination": "PHL",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 London, ON \u2192 Philadelphia, PA",
-   "detail": "ETA 2026-11-30T13:50:00-05:00 \u00b7 on time",
-   "next_event": "2026-11-30T13:50:00-05:00",
+   "id": "T-225",
+   "equipment": "reefer",
+   "location": "TAU",
+   "destination": "SHY",
+   "kind": "depship",
+   "tms_status": "DEPSHIP",
+   "status": "Loaded, en route \u00b7 Taunton, MA \u2192 Saint-Hyacinthe, QC",
+   "detail": "ETA 2026-11-30T12:10:00-04:00 \u00b7 on time",
+   "next_event": "2026-11-30T12:10:00-04:00",
    "driver": "G. Murphy",
    "division": "CA"
   },
   {
-   "id": "T-126",
+   "id": "T-226",
    "equipment": "reefer",
-   "location": "OMA",
-   "destination": "CMH",
-   "kind": "enroute",
-   "status": "Loaded, en route \u00b7 Omaha, NE \u2192 Columbus, OH",
-   "detail": "ETA 2026-12-01T03:52:00-05:00 \u00b7 on time",
-   "next_event": "2026-12-01T03:52:00-05:00",
+   "location": "CHA",
+   "destination": "CHA",
+   "kind": "arrship",
+   "tms_status": "ARRSHIP",
+   "status": "At shipper, loading \u00b7 Charlottetown, PE",
+   "detail": "Ready about 2026-11-30T08:48:00-04:00",
+   "next_event": "2026-11-30T08:48:00-04:00",
    "driver": "H. Kim",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-127",
+   "id": "T-227",
    "equipment": "reefer",
-   "location": "YYC",
-   "destination": "YYC",
-   "kind": "loading",
-   "status": "At shipper, loading \u00b7 Calgary, AB",
-   "detail": "Ready about 2026-11-30T09:51:00-05:00",
-   "next_event": "2026-11-30T09:51:00-05:00",
+   "location": "SYR",
+   "destination": "SYR",
+   "kind": "arrship",
+   "tms_status": "ARRSHIP",
+   "status": "At shipper, loading \u00b7 Syracuse, NY",
+   "detail": "Ready about 2026-11-30T08:13:00-04:00",
+   "next_event": "2026-11-30T08:13:00-04:00",
    "driver": "I. Petrov",
    "division": "CA"
   },
   {
-   "id": "T-128",
-   "equipment": "van",
-   "location": "YWG",
-   "destination": "YWG",
-   "kind": "loading",
-   "status": "At shipper, loading \u00b7 Winnipeg, MB",
-   "detail": "Ready about 2026-11-30T09:15:00-05:00",
-   "next_event": "2026-11-30T09:15:00-05:00",
+   "id": "T-228",
+   "equipment": "reefer",
+   "location": "SYD",
+   "destination": "SYD",
+   "kind": "arrship",
+   "tms_status": "ARRSHIP",
+   "status": "At shipper, loading \u00b7 Sydney, NS",
+   "detail": "Ready about 2026-11-30T08:32:00-04:00",
+   "next_event": "2026-11-30T08:32:00-04:00",
    "driver": "J. Fraser",
    "division": "CA"
   },
   {
-   "id": "T-129",
+   "id": "T-229",
    "equipment": "reefer",
-   "location": "YVR",
-   "destination": "YVR",
-   "kind": "loading",
-   "status": "At shipper, loading \u00b7 Surrey, BC",
-   "detail": "Ready about 2026-11-30T09:43:00-05:00",
-   "next_event": "2026-11-30T09:43:00-05:00",
+   "location": "EDM",
+   "destination": "EDM",
+   "kind": "arrship",
+   "tms_status": "ARRSHIP",
+   "status": "At shipper, loading \u00b7 Edmundston, NB",
+   "detail": "Ready about 2026-11-30T08:33:00-04:00",
+   "next_event": "2026-11-30T08:33:00-04:00",
    "driver": "K. Ali",
    "division": "CA"
   },
   {
-   "id": "T-130",
-   "equipment": "flatbed",
-   "location": "PHX",
-   "destination": "PHX",
-   "kind": "loading",
-   "status": "At shipper, loading \u00b7 Phoenix, AZ",
-   "detail": "Ready about 2026-11-30T08:23:00-05:00",
-   "next_event": "2026-11-30T08:23:00-05:00",
+   "id": "T-230",
+   "equipment": "reefer",
+   "location": "SAC",
+   "destination": "SAC",
+   "kind": "arrship",
+   "tms_status": "ARRSHIP",
+   "status": "At shipper, loading \u00b7 Saco, ME",
+   "detail": "Ready about 2026-11-30T08:55:00-04:00",
+   "next_event": "2026-11-30T08:55:00-04:00",
    "driver": "L. Bergeron",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-131",
+   "id": "T-231",
    "equipment": "van",
-   "location": "DFW",
-   "destination": "DFW",
-   "kind": "loading",
-   "status": "At shipper, loading \u00b7 Dallas, TX",
-   "detail": "Ready about 2026-11-30T09:25:00-05:00",
-   "next_event": "2026-11-30T09:25:00-05:00",
+   "location": "YFC",
+   "destination": "YFC",
+   "kind": "arrcons",
+   "tms_status": "ARRCONS",
+   "status": "At consignee, unloading \u00b7 Fredericton, NB",
+   "detail": "Ready about 2026-11-30T08:22:00-04:00",
+   "next_event": "2026-11-30T08:22:00-04:00",
    "driver": "M. Clark",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-132",
-   "equipment": "van",
-   "location": "ELP",
-   "destination": "ELP",
-   "kind": "unloading",
-   "status": "At receiver, unloading \u00b7 El Paso, TX",
-   "detail": "Ready about 2026-11-30T09:47:00-05:00",
-   "next_event": "2026-11-30T09:47:00-05:00",
-   "driver": "N. Patel",
-   "division": "US"
+   "id": "T-232",
+   "equipment": "reefer",
+   "location": "ALB",
+   "destination": "ALB",
+   "kind": "arrcons",
+   "tms_status": "ARRCONS",
+   "status": "At consignee, unloading \u00b7 Albany, NY",
+   "detail": "Ready about 2026-11-30T07:40:00-04:00",
+   "next_event": "2026-11-30T07:40:00-04:00",
+   "driver": "N. Poirier",
+   "division": "CA"
   },
   {
-   "id": "T-133",
-   "equipment": "van",
-   "location": "YQG",
-   "destination": "YQG",
-   "kind": "unloading",
-   "status": "At receiver, unloading \u00b7 Windsor, ON",
-   "detail": "Ready about 2026-11-30T08:30:00-05:00",
-   "next_event": "2026-11-30T08:30:00-05:00",
+   "id": "T-233",
+   "equipment": "reefer",
+   "location": "YSJ",
+   "destination": "YSJ",
+   "kind": "arrcons",
+   "tms_status": "ARRCONS",
+   "status": "At consignee, unloading \u00b7 Saint John, NB",
+   "detail": "Ready about 2026-11-30T09:14:00-04:00",
+   "next_event": "2026-11-30T09:14:00-04:00",
    "driver": "O. Reyes",
    "division": "CA"
   },
   {
-   "id": "T-134",
-   "equipment": "reefer",
-   "location": "SYR",
-   "destination": "SYR",
-   "kind": "unloading",
-   "status": "At receiver, unloading \u00b7 Syracuse, NY",
-   "detail": "Ready about 2026-11-30T09:39:00-05:00",
-   "next_event": "2026-11-30T09:39:00-05:00",
+   "id": "T-234",
+   "equipment": "van",
+   "location": "TRU",
+   "destination": "TRU",
+   "kind": "arrcons",
+   "tms_status": "ARRCONS",
+   "status": "At consignee, unloading \u00b7 Truro, NS",
+   "detail": "Ready about 2026-11-30T09:07:00-04:00",
+   "next_event": "2026-11-30T09:07:00-04:00",
    "driver": "P. Leblanc",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-135",
-   "equipment": "van",
-   "location": "SYR",
-   "destination": "SYR",
-   "kind": "unloading",
-   "status": "At receiver, unloading \u00b7 Syracuse, NY",
-   "detail": "Ready about 2026-11-30T08:23:00-05:00",
-   "next_event": "2026-11-30T08:23:00-05:00",
-   "driver": "Q. Hughes",
-   "division": "US"
-  },
-  {
-   "id": "T-136",
-   "equipment": "van",
-   "location": "FAT",
-   "destination": "FAT",
-   "kind": "unloading",
-   "status": "At receiver, unloading \u00b7 Fresno, CA",
-   "detail": "Ready about 2026-11-30T07:56:00-05:00",
-   "next_event": "2026-11-30T07:56:00-05:00",
-   "driver": "R. Adams",
-   "division": "US"
-  },
-  {
-   "id": "T-137",
-   "equipment": "van",
-   "location": "PHL",
-   "destination": "PHL",
-   "kind": "break",
-   "status": "10-hour break \u00b7 Philadelphia, PA",
-   "detail": "Back on duty 2026-11-30T12:23:00-05:00",
-   "next_event": "2026-11-30T12:23:00-05:00",
-   "driver": "S. Cormier",
-   "division": "US"
-  },
-  {
-   "id": "T-138",
-   "equipment": "van",
-   "location": "IND",
-   "destination": "IND",
-   "kind": "break",
-   "status": "10-hour break \u00b7 Indianapolis, IN",
-   "detail": "Back on duty 2026-11-30T10:01:00-05:00",
-   "next_event": "2026-11-30T10:01:00-05:00",
-   "driver": "T. Garcia",
-   "division": "US"
-  },
-  {
-   "id": "T-139",
-   "equipment": "van",
+   "id": "T-235",
+   "equipment": "reefer",
    "location": "YHZ",
    "destination": "YHZ",
-   "kind": "break",
-   "status": "10-hour break \u00b7 Halifax, NS",
-   "detail": "Back on duty 2026-11-30T11:13:00-05:00",
-   "next_event": "2026-11-30T11:13:00-05:00",
+   "kind": "arrcons",
+   "tms_status": "ARRCONS",
+   "status": "At consignee, unloading \u00b7 Halifax, NS",
+   "detail": "Ready about 2026-11-30T09:43:00-04:00",
+   "next_event": "2026-11-30T09:43:00-04:00",
+   "driver": "Q. Hughes",
+   "division": "CA"
+  },
+  {
+   "id": "T-236",
+   "equipment": "reefer",
+   "location": "KEN",
+   "destination": "PHL",
+   "kind": "depcons",
+   "tms_status": "DEPCONS",
+   "status": "Departed consignee \u00b7 Kentville, NS \u2192 Philadelphia, PA",
+   "detail": "Next pickup 2026-11-30T11:07:00-04:00",
+   "next_event": "2026-11-30T11:07:00-04:00",
+   "driver": "R. Adams",
+   "division": "CA"
+  },
+  {
+   "id": "T-237",
+   "equipment": "reefer",
+   "location": "YQG",
+   "destination": "BEL",
+   "kind": "depcons",
+   "tms_status": "DEPCONS",
+   "status": "Departed consignee \u00b7 Windsor, ON \u2192 Belleville, ON",
+   "detail": "Next pickup 2026-11-30T10:18:00-04:00",
+   "next_event": "2026-11-30T10:18:00-04:00",
+   "driver": "S. Cormier",
+   "division": "CA"
+  },
+  {
+   "id": "T-238",
+   "equipment": "van",
+   "location": "EDM",
+   "destination": "TAU",
+   "kind": "depcons",
+   "tms_status": "DEPCONS",
+   "status": "Departed consignee \u00b7 Edmundston, NB \u2192 Taunton, MA",
+   "detail": "Next pickup 2026-11-30T10:29:00-04:00",
+   "next_event": "2026-11-30T10:29:00-04:00",
+   "driver": "T. Garcia",
+   "division": "CA"
+  },
+  {
+   "id": "T-239",
+   "equipment": "van",
+   "location": "YQG",
+   "destination": "YUL",
+   "kind": "assgn",
+   "tms_status": "ASSGN",
+   "status": "Assigned \u2014 next trip planned \u00b7 Windsor, ON \u2192 Montreal, QC",
+   "detail": "Departs 2026-11-30T12:49:00-04:00",
+   "next_event": "2026-11-30T12:49:00-04:00",
    "driver": "U. Okoro",
    "division": "CA"
   },
   {
-   "id": "T-140",
-   "equipment": "flatbed",
-   "location": "ELP",
-   "destination": "ELP",
-   "kind": "break",
-   "status": "10-hour break \u00b7 El Paso, TX",
-   "detail": "Back on duty 2026-11-30T13:35:00-05:00",
-   "next_event": "2026-11-30T13:35:00-05:00",
+   "id": "T-240",
+   "equipment": "van",
+   "location": "BUF",
+   "destination": "ALB",
+   "kind": "assgn",
+   "tms_status": "ASSGN",
+   "status": "Assigned \u2014 next trip planned \u00b7 Buffalo, NY \u2192 Albany, NY",
+   "detail": "Departs 2026-12-01T01:01:00-04:00",
+   "next_event": "2026-12-01T01:01:00-04:00",
    "driver": "V. Silva",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-141",
-   "equipment": "flatbed",
-   "location": "CLT",
-   "destination": "CLT",
-   "kind": "shop",
-   "status": "In the shop \u2014 PM service \u00b7 Charlotte, NC",
-   "detail": "Ready 2026-12-01T07:43:00-05:00",
-   "next_event": "2026-12-01T07:43:00-05:00",
+   "id": "T-241",
+   "equipment": "reefer",
+   "location": "BUF",
+   "destination": "ALB",
+   "kind": "assgn",
+   "tms_status": "ASSGN",
+   "status": "Assigned \u2014 next trip planned \u00b7 Buffalo, NY \u2192 Albany, NY",
+   "detail": "Departs 2026-11-30T22:00:00-04:00",
+   "next_event": "2026-11-30T22:00:00-04:00",
    "driver": "W. Scott",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-142",
-   "equipment": "van",
-   "location": "PDX",
-   "destination": "PDX",
-   "kind": "shop",
-   "status": "In the shop \u2014 PM service \u00b7 Portland, OR",
-   "detail": "Ready 2026-11-30T15:29:00-05:00",
-   "next_event": "2026-11-30T15:29:00-05:00",
+   "id": "T-242",
+   "equipment": "reefer",
+   "location": "PWM",
+   "destination": "YYZ",
+   "kind": "assgn",
+   "tms_status": "ASSGN",
+   "status": "Assigned \u2014 next trip planned \u00b7 Portland, ME \u2192 Mississauga, ON",
+   "detail": "Departs 2026-12-01T02:16:00-04:00",
+   "next_event": "2026-12-01T02:16:00-04:00",
    "driver": "X. Tran",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-143",
-   "equipment": "van",
-   "location": "SEA",
-   "destination": "SEA",
-   "kind": "home",
-   "status": "Home time \u00b7 Seattle, WA",
-   "detail": "Available 2026-12-02T18:26:00-05:00",
-   "next_event": "2026-12-02T18:26:00-05:00",
+   "id": "T-243",
+   "equipment": "reefer",
+   "location": "CHA",
+   "destination": "CHA",
+   "kind": "unavail",
+   "tms_status": "UNAVAIL",
+   "status": "In the shop \u2014 PM service \u00b7 Charlottetown, PE",
+   "detail": "Available 2026-11-30T21:21:00-04:00",
+   "next_event": "2026-11-30T21:21:00-04:00",
    "driver": "Y. Roy",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-144",
-   "equipment": "van",
-   "location": "FAR",
-   "destination": "FAR",
-   "kind": "home",
-   "status": "Home time \u00b7 Fargo, ND",
-   "detail": "Available 2026-12-02T04:37:00-05:00",
-   "next_event": "2026-12-02T04:37:00-05:00",
+   "id": "T-244",
+   "equipment": "reefer",
+   "location": "KEN",
+   "destination": "KEN",
+   "kind": "unavail",
+   "tms_status": "UNAVAIL",
+   "status": "In the shop \u2014 PM service \u00b7 Kentville, NS",
+   "detail": "Available 2026-12-02T01:54:00-04:00",
+   "next_event": "2026-12-02T01:54:00-04:00",
    "driver": "Z. Evans",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-145",
+   "id": "T-245",
    "equipment": "van",
-   "location": "HOU",
-   "destination": "HOU",
-   "kind": "home",
-   "status": "Home time \u00b7 Houston, TX",
-   "detail": "Available 2026-12-02T02:19:00-05:00",
-   "next_event": "2026-12-02T02:19:00-05:00",
+   "location": "YSJ",
+   "destination": "YSJ",
+   "kind": "unavail",
+   "tms_status": "UNAVAIL",
+   "status": "Home time \u00b7 Saint John, NB",
+   "detail": "Available 2026-11-30T15:10:00-04:00",
+   "next_event": "2026-11-30T15:10:00-04:00",
    "driver": "A. Boudreau",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-146",
-   "equipment": "van",
-   "location": "LAX",
-   "destination": "LAS",
-   "kind": "booked",
-   "status": "Next load already booked \u00b7 Los Angeles, CA \u2192 Las Vegas, NV",
-   "detail": "Pickup 2026-12-01T09:43:00-05:00",
-   "next_event": "2026-12-01T09:43:00-05:00",
+   "id": "T-246",
+   "equipment": "reefer",
+   "location": "BUF",
+   "destination": "BUF",
+   "kind": "unavail",
+   "tms_status": "UNAVAIL",
+   "status": "Home time \u00b7 Buffalo, NY",
+   "detail": "Available 2026-12-01T16:36:00-04:00",
+   "next_event": "2026-12-01T16:36:00-04:00",
    "driver": "B. Fischer",
-   "division": "US"
+   "division": "CA"
   },
   {
-   "id": "T-147",
-   "equipment": "van",
-   "location": "FAT",
-   "destination": "PHX",
-   "kind": "booked",
-   "status": "Next load already booked \u00b7 Fresno, CA \u2192 Phoenix, AZ",
-   "detail": "Pickup 2026-12-01T11:50:00-05:00",
-   "next_event": "2026-12-01T11:50:00-05:00",
-   "driver": "C. Price",
-   "division": "US"
+   "id": "T-247",
+   "equipment": "reefer",
+   "location": "EDM",
+   "destination": "EDM",
+   "kind": "unavail",
+   "tms_status": "UNAVAIL",
+   "status": "Home time \u00b7 Edmundston, NB",
+   "detail": "Available 2026-12-02T03:05:00-04:00",
+   "next_event": "2026-12-02T03:05:00-04:00",
+   "driver": "C. MacLean",
+   "division": "CA"
   },
   {
-   "id": "T-148",
+   "id": "T-248",
    "equipment": "van",
-   "location": "LAX",
-   "destination": "PHX",
-   "kind": "booked",
-   "status": "Next load already booked \u00b7 Los Angeles, CA \u2192 Phoenix, AZ",
-   "detail": "Pickup 2026-12-01T09:04:00-05:00",
-   "next_event": "2026-12-01T09:04:00-05:00",
-   "driver": "D. Moreau",
-   "division": "US"
+   "location": "YXU",
+   "destination": "YXU",
+   "kind": "unavail",
+   "tms_status": "UNAVAIL",
+   "status": "Home time \u00b7 London, ON",
+   "detail": "Available 2026-12-01T07:43:00-04:00",
+   "next_event": "2026-12-01T07:43:00-04:00",
+   "driver": "D. Theriault",
+   "division": "CA"
   }
  ]
 }

@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { buildContext, planFleet, money } from '../js/engine.js';
 const rd = (f) => JSON.parse(fs.readFileSync(new URL(`../data/${f}.json`, import.meta.url)));
-const raw = Object.fromEntries(['meta','rules','locations','jurisdictions','markets','fleet','loads','routes'].map((f) => [f, rd(f)]));
+const raw = Object.fromEntries(['meta','rules','locations','jurisdictions','markets','fleet','loads','routes','incidents'].map((f) => [f, rd(f)]));
 const ctx = buildContext(raw);
 const t0 = Date.now();
 const res = planFleet(ctx);

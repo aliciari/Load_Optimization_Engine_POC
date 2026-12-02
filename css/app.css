@@ -480,3 +480,33 @@ details summary{cursor:pointer;color:var(--brand);font-size:12.5px;margin-top:6p
 .bdot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
 @media (max-width:1280px){.boards{grid-template-columns:1fr 1fr}}
 .btable2 td.mono,.btable2 td:nth-child(2),.btable2 td:nth-child(5){white-space:nowrap}
+
+/* ===== v5: Maritime reefer, TMS codes, temps ===== */
+.tms{display:inline-block;font:600 10.5px/1 "JetBrains Mono",monospace;letter-spacing:.02em;padding:3px 5px;border-radius:4px;background:#eef2f7;color:#334155;vertical-align:middle;border:1px solid #dbe3ec}
+.tms.avail{background:#ecfdf5;color:#047857;border-color:#a7f3d0}.tms.assgn,.tms.planned{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.tms.depship{background:#f0fdfa;color:#0f766e;border-color:#99f6e4}.tms.arrship,.tms.arrcons{background:#fefce8;color:#a16207;border-color:#fde68a}
+.tms.depcons{background:#fff7ed;color:#c2410c;border-color:#fed7aa}.tms.unavail{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.tms.docked{background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe}.tms.posted{background:#f1f5f9;color:#475569}
+.tt{display:inline-block;font:600 10.5px/1 Inter,sans-serif;padding:3px 6px;border-radius:4px;white-space:nowrap}
+.tt.fz{background:#e0f2fe;color:#0369a1}.tt.ch{background:#fce7f3;color:#be185d}.tt.cl{background:#dcfce7;color:#15803d}.tt.dr{background:#f3f4f6;color:#4b5563}
+.lsub{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+.src-b{font-size:10.5px;font-weight:600;color:#1d4ed8}.src-o{font-size:10.5px;font-weight:600;color:#0f766e}
+.p-loads li{grid-template-columns:1fr auto auto}
+.sstrip{display:flex;gap:24px;flex-wrap:wrap;padding:10px 14px}
+.ss-g{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ss-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ss-i{display:inline-flex;align-items:center;gap:5px;font-size:13px}.ss-i em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.ftabs{display:flex;gap:6px}
+.fcard{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.fcard.planned{background:#f8fbff;border-color:#bfdbfe}
+.fc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fc-r{margin-left:auto;font-size:13px}
+.fbt{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 4px}
+.fbt th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:4px;border-bottom:1px solid var(--line)}
+.fbt td{padding:4px;border-bottom:1px solid #f3f4f6;vertical-align:top}.fbt .r{text-align:right}
+.fc-t{font-size:12.5px;color:var(--ink2);display:flex;gap:6px;align-items:center;margin-top:4px}
+.drec{display:grid;grid-template-columns:repeat(6,auto);gap:8px;margin:4px 0 10px}
+.drec div{background:#f8f9fb;border:1px solid var(--line);border-radius:7px;padding:6px 9px;display:flex;flex-direction:column;gap:2px}
+.drec span{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.drec b{font-size:13px}.drec select{font:inherit;font-size:12.5px;border:1px solid var(--line2);border-radius:5px;padding:2px 4px;max-width:260px}
+.trow{grid-template-columns:24px 74px 1fr auto auto auto}
+@media (max-width:1280px){.drec{grid-template-columns:repeat(3,1fr)}}

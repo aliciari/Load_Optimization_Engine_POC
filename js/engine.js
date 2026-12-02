@@ -15,8 +15,10 @@ export function buildContext(raw, overrides = {}) {
   const o = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, constraints: {}, ...overrides };
   const now = Date.parse(raw.meta.demo_now);
   const hrs = (iso) => (Date.parse(iso) - now) / H;
+  const fx = 1 / (raw.meta.fx_cad_usd || 0.72);           // CAD per USD
   const loads = raw.loads.loads.map((l) => ({
     ...l,
+    rate_cad: l.rate_cad ?? (l.currency === 'USD' ? l.rate * fx : l.rate),
     _po: hrs(l.pickup_open), _pc: hrs(l.pickup_close), _do: hrs(l.deliver_open), _dc: hrs(l.deliver_close),
   }));
   const trucks = raw.fleet.trucks.map((t0) => {
@@ -25,7 +27,7 @@ export function buildContext(raw, overrides = {}) {
       ...d,
       credentials: { ...d.credentials, ...(c.passport !== undefined ? { passport: c.passport } : {}), ...(c.fast !== undefined ? { fast_card: c.fast } : {}) },
     }));
-    const t = { ...t0, drivers, rules: c };
+    const t = { ...t0, drivers, rules: c, group: c.group || (drivers[0] && drivers[0].operational_group) || null };
     t.onboard = t0.onboard.map((x) => ({ ...x, _do: hrs(x.deliver_open), _dc: hrs(x.deliver_close) }));
     // trip end: where the truck must finish and by when (Driver Profile can override or remove it)
     const te = t0.trip_end;
@@ -36,7 +38,7 @@ export function buildContext(raw, overrides = {}) {
     return t;
   });
   const ctx = {
-    raw, o, now, loads, trucks,
+    raw, o, now, loads, trucks, fx,
     loadById: Object.fromEntries(loads.map((l) => [l.id, l])),
     loc: raw.locations.locations, crossings: raw.locations.crossings,
     jur: raw.jurisdictions, mk: raw.markets, rules: raw.rules, carrier: raw.fleet.carrier,
@@ -69,13 +71,13 @@ export function makeRescue(ctx, inc) {
   const lane = route(ctx, inc.city, L.destination);
   const id = `RESCUE-${L.ref}`;
   if (!ctx.loadById[id]) ctx.loadById[id] = {
-    id, origin: inc.city, destination: L.destination, equipment: 'van', weight_lb: L.weight_lb, linear_ft: L.linear_ft,
-    partial: false, rate_usd: 0, posted_miles: lane.miles, commodity: L.commodity, status: 'posted', cross_border: false, rescue: true,
+    id, origin: inc.city, destination: L.destination, equipment: 'reefer', weight_lb: L.weight_lb, linear_ft: L.linear_ft || L.pallets * 2, pallets: L.pallets, temp: L.temp, currency: 'CAD', rate: 0,
+    partial: false, rate_cad: 0, posted_miles: lane.miles, commodity: L.commodity, status: 'posted', cross_border: false, rescue: true,
     broker: { name: 'Own freight (rescue)', credit_score: 100, days_to_pay: 0 }, shipper_dwell_h: inc.trailer_swap_h, receiver_dwell_h: 1.5,
     _po: 0, _pc: 1e9, _do: dOpen, _dc: 1e9, rescueFor: inc.truck, deadline: dClose,
   };
-  const P = { kind: 'P', id, city: inc.city, dcity: L.destination, open: 0, close: 1e9, dwell: inc.trailer_swap_h, w: L.weight_lb, lf: L.linear_ft, partial: false };
-  const D = { kind: 'D', id, city: L.destination, open: dOpen, close: 1e9, dwell: 1.5, w: L.weight_lb, lf: L.linear_ft, partial: false };
+  const P = { kind: 'P', id, city: inc.city, dcity: L.destination, open: 0, close: 1e9, dwell: inc.trailer_swap_h, w: L.weight_lb, lf: L.linear_ft || L.pallets * 2, partial: false, temp: L.temp };
+  const D = { kind: 'D', id, city: L.destination, open: dOpen, close: 1e9, dwell: 1.5, w: L.weight_lb, lf: L.linear_ft || L.pallets * 2, partial: false };
   return { id, P, D, lane, dOpen, dClose };
 }
 
@@ -108,6 +110,7 @@ export const REASONS = {
   timing: 'Can’t make the time windows under hours of service',
   capacity: 'No room alongside the freight on board',
   lifo: 'Unloading order conflict (last on, first off)',
+  temp: 'Temperature can’t share the trailer',
   weak: 'Feasible, but ranked below the top plans',
   used: 'In a ranked plan',
 };
@@ -115,7 +118,7 @@ export const REASONS = {
 export function screenLoad(ctx, truck, l) {
   const booked = ctx.o.booked[l.id];
   if (booked && booked !== truck.id) return 'booked';
-  if (l.equipment !== truck.equipment) return 'equipment';
+  if (l.equipment !== truck.equipment && !(l.equipment === 'van' && truck.equipment === 'reefer')) return 'equipment';
   if (l.weight_lb > truck.payload_lb || l.linear_ft > truck.linear_ft) return 'size';
   const div = ctx.carrier.divisions[truck.division];
   const oc = ctx.loc[l.origin].country, dc = ctx.loc[l.destination].country;
@@ -134,10 +137,17 @@ export function screenLoad(ctx, truck, l) {
 export function ruleBreak(ctx, truck, l) {
   const c = truck.rules || {};
   const oc = ctx.loc[l.origin].country, dc = ctx.loc[l.destination].country;
+  // operational group (TMS driver record): long-haul drivers run linehauls, P&D drivers run local freight
+  if (truck.group === 'P&D') {
+    if (l.posted_miles > 300) return 'P&D driver: local freight only';
+    if (oc !== dc) return 'P&D driver: no border';
+  }
+  if ((truck.group === 'S-LH-USA' || truck.group === 'LH-CAN') && l.posted_miles < 250) return 'local freight — goes to P&D drivers';
+  if (truck.group === 'LH-CAN' && oc !== dc) return 'LH-CAN group: Canada only';
   if (c.onlyPosted && l.status === 'forecast') return 'not posted yet';
   if (c.noPartials && l.partial) return 'partial load';
   if (c.noBorder && oc !== dc) return 'crosses the border';
-  if (c.minRpm && l.rate_usd / l.posted_miles < c.minRpm) return `under $${(+c.minRpm).toFixed(2)}/mi`;
+  if (c.minRpm && l.rate_cad / l.posted_miles < c.minRpm) return `under C$${(+c.minRpm).toFixed(2)}/mi`;
   if (c.maxWeight && l.weight_lb > c.maxWeight) return `over ${c.maxWeight.toLocaleString('en-US')} lb`;
   if (c.excludeCommodities && c.excludeCommodities.includes(l.commodity)) return `commodity: ${l.commodity}`;
   if (c.minCredit && l.broker.credit_score < c.minCredit) return `broker credit ${l.broker.credit_score}`;
@@ -272,7 +282,13 @@ class HosSim {
 
 // ---------------------------------------------------------------- plan evaluation
 // stops: [{kind:'P'|'D', id, city, open, close, dwell, w, lf, onboard?}]
+const TEMP_GROUP = { 'FROZEN-10': 'FROZEN', 'FROZEN-5': 'FROZEN', FRESH28: 'CHILL', FRESH32: 'COOL', FRESH34: 'COOL', DRY: 'COOL' };
 function capacityCheck(truck, stops) {
+  const zones = Math.max(1, truck.temp_zones || 1);
+  const grp = {};
+  for (const x of truck.onboard) grp[x.ref] = TEMP_GROUP[x.temp] || 'COOL';
+  for (const s of stops) if (s.kind === 'P') grp[s.id] = TEMP_GROUP[s.temp] || 'COOL';
+  const tempOk = (stack) => new Set(stack.map((id) => grp[id])).size <= zones;
   // stack top = trailer doors. Freight on board: first-to-deliver sits at the doors.
   const stack = [];
   let w = 0, lf = 0;
@@ -286,6 +302,7 @@ function capacityCheck(truck, stops) {
       w += s.w; lf += s.lf;
       if (w > truck.payload_lb || lf > truck.linear_ft) return 'capacity';
       stack.push(s.id);
+      if (!tempOk(stack)) return 'temp';
     } else {
       const top = stack[stack.length - 1];
       if (top !== s.id) {
@@ -331,7 +348,7 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
     for (const [j, m] of r.segs) { jurMiles[j] = (jurMiles[j] || 0) + m; jurGal[j] = (jurGal[j] || 0) + m / mpg; }
     gallons += r.miles / mpg;
     if (weight > 0) { loadedMi += r.miles; if (truck.equipment === 'reefer') reeferH += sim.t - t0; } else emptyMi += r.miles;
-    if (r.crossing) { crossings.push(r.crossing); tolls += ctx.crossings[r.crossing].toll_usd; }
+    if (r.crossing) { crossings.push(r.crossing); tolls += ctx.crossings[r.crossing].toll_usd * ctx.fx; }
     if (!opts.ignoreRules && truck.rules) {
       const c = truck.rules;
       if (weight === 0 && c.maxDeadhead && r.miles > c.maxDeadhead) return { ok: false, reason: 'driver_rule', detail: `empty leg of ${Math.round(r.miles)} mi` };
@@ -353,9 +370,10 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
     at = s.city;
   }
   const elapsedH = sim.t;
-  if (!opts.ignoreRules && truck.rules) {
-    const c = truck.rules;
+  if (!opts.ignoreRules && (truck.rules || truck.group)) {
+    const c = truck.rules || {};
     if (c.maxDays && elapsedH / 24 > c.maxDays) return { ok: false, reason: 'driver_rule', detail: `${(elapsedH / 24).toFixed(1)} days out` };
+    if (truck.group === 'P&D' && elapsedH > 16) return { ok: false, reason: 'driver_rule', detail: 'P&D driver: home the same day' };
     if (c.noRestart && sim.restarts > 0) return { ok: false, reason: 'driver_rule', detail: 'needs a restart on the road' };
     if (c.maxWait && stops.some((x) => (x._waited || 0) > c.maxWait)) return { ok: false, reason: 'driver_rule', detail: 'waits too long at a stop' };
     if (c.maxStops && stops.filter((x) => x.kind !== 'H').length > c.maxStops) return { ok: false, reason: 'driver_rule', detail: 'too many stops' };
@@ -370,11 +388,11 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
   for (const s of stops) if (s.kind === 'D' && s.onboard) revenue += s.revenue;
   for (const id of newIds) {
     const l = ctx.loadById[id];
-    let rev = l.rate_usd;
+    let rev = l.rate_cad;
     if (l.status === 'forecast') {
       const fb = l.forecast.fallback_rpm * l.posted_miles;
-      rev = l.forecast.confidence * l.rate_usd + (1 - l.forecast.confidence) * fb;
-      forecastPart = { id, conf: l.forecast.confidence, posted: l.rate_usd, fallback: fb };
+      rev = l.forecast.confidence * l.rate_cad + (1 - l.forecast.confidence) * fb;
+      forecastPart = { id, conf: l.forecast.confidence, posted: l.rate_cad, fallback: fb };
     }
     revenue += rev * (1 + ctx.o.ratePct / 100);
   }
@@ -383,38 +401,38 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
   let best = null;
   for (const [j, m] of Object.entries(jurMiles)) {
     if (m < 100 && Object.keys(jurMiles).length > 1) continue;
-    const J = ctx.jur[j]; const ex = J.diesel_usd_gal - J.ifta_tax_usd_gal;
+    const J = ctx.jur[j]; const ex = (J.diesel_usd_gal - J.ifta_tax_usd_gal) * ctx.fx;
     if (!best || ex < best.ex) best = { j, ex };
   }
-  if (!best) best = { j: ctx.loc[truck.location].jur, ex: 3.4 };
+  if (!best) best = { j: ctx.loc[truck.location].jur, ex: 3.4 * ctx.fx };
   const fuelMult = 1 + ctx.o.fuelPct / 100;
   const reeferGal = reeferH * cp.reefer_unit_gal_h;
   const fuelExTax = (gallons + reeferGal) * best.ex * fuelMult;
   let ifta = 0, wdTax = 0; const iftaBy = [];
   for (const [j, g] of Object.entries(jurGal)) {
-    const J = ctx.jur[j]; const tax = g * J.ifta_tax_usd_gal; ifta += tax;
-    const wd = jurMiles[j] * J.weight_distance_usd_mi; wdTax += wd;
-    tolls += jurMiles[j] * J.toll_usd_mi;
+    const J = ctx.jur[j]; const tax = g * J.ifta_tax_usd_gal * ctx.fx; ifta += tax;
+    const wd = jurMiles[j] * J.weight_distance_usd_mi * ctx.fx; wdTax += wd;
+    tolls += jurMiles[j] * J.toll_usd_mi * ctx.fx;
     iftaBy.push({ j, miles: jurMiles[j], gal: g, tax, wd });
   }
   iftaBy.sort((a, b) => b.miles - a.miles);
 
   // ---------- driver, equipment, time
   const division = ctx.carrier.divisions[truck.division];
-  const cpm = truck.team ? cp.driver_pay_usd_mi.team : truck.division === 'CA' ? cp.driver_pay_usd_mi.ca_solo : cp.driver_pay_usd_mi.solo;
+  const cpm = truck.team ? cp.driver_pay_mi.team : truck.division === 'CA' ? cp.driver_pay_mi.ca_solo : cp.driver_pay_mi.solo;
   const partialStops = stops.filter((s) => s.partial).length;
-  const driverPay = miles * cpm + partialStops * cp.stop_pay_usd + crossings.length * cp.border_crossing_pay_usd + detentionH * cp.detention_pay_usd_h +
-    Math.floor(sim.layoverH / 24 + (sim.layoverH >= 12 ? 1 : 0)) * cp.layover_pay_usd_day;
-  const maint = miles * cp.maintenance_tires_usd_mi;
-  const breakdown = miles * cp.breakdown_reserve_usd_mi;
-  const truckTime = days * cp.truck_time_usd_day[truck.equipment];
+  const driverPay = miles * cpm + partialStops * cp.stop_pay + crossings.length * cp.border_crossing_pay + detentionH * cp.detention_pay_h +
+    Math.floor(sim.layoverH / 24 + (sim.layoverH >= 12 ? 1 : 0)) * cp.layover_pay_day;
+  const maint = miles * cp.maintenance_tires_mi;
+  const breakdown = miles * cp.breakdown_reserve_mi;
+  const truckTime = days * cp.truck_time_day[truck.equipment];
   let factoring = 0;
   for (const id of newIds) {
     const l = ctx.loadById[id];
-    factoring += division.factoring.enabled ? l.rate_usd * division.factoring.fee_pct / 100
-      : l.rate_usd * (division.factoring.cost_of_capital_apr / 100) * l.broker.days_to_pay / 365;
+    factoring += division.factoring.enabled ? l.rate_cad * division.factoring.fee_pct / 100
+      : l.rate_cad * (division.factoring.cost_of_capital_apr / 100) * l.broker.days_to_pay / 365;
   }
-  const customs = newIds.filter((id) => ctx.loadById[id].cross_border).length * cp.customs_filing_usd;
+  const customs = newIds.filter((id) => ctx.loadById[id].cross_border).length * cp.customs_filing;
 
   // ---------- where the plan leaves the truck
   const endCity = at;
@@ -422,7 +440,7 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
   const baseline = { van: 2.16, reefer: 2.6, flatbed: 2.78 }[truck.equipment];   // national averages
   const outRpm = M[`${truck.equipment}_out_rpm`] * (1 + (M.trend_7d || 0));
   // value of where the plan leaves the truck: rate premium on the next ~600 mi load, and the idle time until it comes
-  const endValue = (outRpm - baseline) * 600;
+  const endValue = (outRpm - baseline) * 600 * ctx.fx;   // market rates are in USD
   let idleH = M.hours_to_next_load;
   let home = null, homePenalty = 0, endValueApplied = endValue;
   if (truck.tripEnd) {
@@ -433,23 +451,23 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
     home = { met: late <= 0, late, by, city: truck.tripEnd.city, reason: truck.tripEnd.reason };
     if (late > 0) {
       if (truck.rules && truck.rules.homeHard && !opts.ignoreRules) return { ok: false, reason: 'driver_rule', detail: 'misses the trip-end deadline' };
-      homePenalty = cp.home_time_miss_penalty_usd + late * 25;   // policy penalty + $25 per hour late
+      homePenalty = cp.home_time_miss_penalty + late * 35;   // policy penalty + C$35 per hour late
     }
   }
   const costs = [
-    { k: 'fuel', label: `Fuel (bought in ${best.j} at $${best.ex.toFixed(2)}/gal before tax)`, v: fuelExTax },
+    { k: 'fuel', label: `Fuel (bought in ${best.j} at C$${best.ex.toFixed(2)}/gal before tax)`, v: fuelExTax },
     { k: 'ifta', label: 'Fuel tax owed by miles per state/province (IFTA)', v: ifta },
     { k: 'tolls', label: 'Tolls and bridges', v: tolls },
     { k: 'wd', label: 'Weight-distance taxes (OR, KY, NM, NY)', v: wdTax },
-    { k: 'driver', label: `Driver pay (${truck.team ? 'team' : 'solo'} $${cpm.toFixed(2)}/mi + stops, border, detention, layover)`, v: driverPay },
+    { k: 'driver', label: `Driver pay (${truck.team ? 'team' : 'solo'} C$${cpm.toFixed(2)}/mi + stops, border, detention, layover)`, v: driverPay },
     { k: 'maint', label: 'Maintenance & tires', v: maint },
     { k: 'breakdown', label: 'Breakdown reserve', v: breakdown },
-    { k: 'truck', label: `Truck time (${days.toFixed(1)} days × $${cp.truck_time_usd_day[truck.equipment]})`, v: truckTime },
+    { k: 'truck', label: `Truck time (${days.toFixed(1)} days × C$${cp.truck_time_day[truck.equipment]})`, v: truckTime },
     { k: 'factoring', label: division.factoring.enabled ? `Factoring (${division.factoring.fee_pct}%)` : 'Cost of waiting to be paid', v: factoring },
     { k: 'customs', label: 'Customs / eManifest filing', v: customs },
   ];
   const totalCost = costs.reduce((s, c) => s + c.v, 0);
-  const idleCost = idleH / 24 * cp.truck_time_usd_day[truck.equipment];
+  const idleCost = idleH / 24 * cp.truck_time_day[truck.equipment];
   const net = revenue - totalCost + endValueApplied - homePenalty - idleCost;
   const scoreDays = days + idleH / 24;
   return {
@@ -463,7 +481,7 @@ export function evaluatePlan(ctx, truck, stops, opts = {}) {
 // ---------------------------------------------------------------- plan generation
 function loadStops(l) {
   return [
-    { kind: 'P', id: l.id, city: l.origin, dcity: l.destination, open: l._po, close: l._pc, dwell: l.shipper_dwell_h, w: l.weight_lb, lf: l.linear_ft, partial: l.partial },
+    { kind: 'P', id: l.id, city: l.origin, dcity: l.destination, open: l._po, close: l._pc, dwell: l.shipper_dwell_h, w: l.weight_lb, lf: l.linear_ft, partial: l.partial, temp: l.temp },
     { kind: 'D', id: l.id, city: l.destination, open: l._do, close: l._dc, dwell: l.receiver_dwell_h, w: l.weight_lb, lf: l.linear_ft, partial: l.partial },
   ];
 }
@@ -477,7 +495,7 @@ export function planTruck(ctx, truck, opts = {}) {
   const maxDeadhead = Math.min(opts.maxDeadhead || 700, rules.maxDeadhead ? rules.maxDeadhead * 1.05 : 700);
   const reasons = {};       // loadId -> reason
   const setReason = (id, r) => {
-    const rank = ['range', 'timing', 'driver_rule', 'capacity', 'lifo', 'weak', 'used'];
+    const rank = ['range', 'timing', 'driver_rule', 'capacity', 'temp', 'lifo', 'weak', 'used'];
     if (!reasons[id] || rank.indexOf(r) > rank.indexOf(reasons[id])) reasons[id] = r;
   };
   const cands = [];
@@ -488,7 +506,7 @@ export function planTruck(ctx, truck, opts = {}) {
     if (r) reasons[l.id] = r; else { cands.push(l); reasons[l.id] = 'range'; }
   }
   const T1 = now_();
-  const base = truck.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
+  const base = truck.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue }));
   if (truck.committed) base.splice(Math.min(truck.committed.pos, base.length), 0, { ...truck.committed.P }, { ...truck.committed.D });
   // the current route: what the truck does if the dispatcher books nothing
   // if the truck is already where it must finish, the current route is to sit idle until the deadline
@@ -543,7 +561,7 @@ export function planTruck(ctx, truck, opts = {}) {
   const T2 = now_();
   const plans = [...all.values()].sort((a, b) => b.ev.score - a.ev.score);
   // top 3 with distinct strategies: each must have a different main (highest-revenue) load
-  const mainOf = (pl) => pl.ids.reduce((m, id) => (ctx.loadById[id].rate_usd > ctx.loadById[m].rate_usd ? id : m), pl.ids[0]);
+  const mainOf = (pl) => pl.ids.reduce((m, id) => (ctx.loadById[id].rate_cad > ctx.loadById[m].rate_cad ? id : m), pl.ids[0]);
   const top = [], seen = new Set();
   for (const pl of plans) {
     const m = mainOf(pl);
@@ -579,7 +597,7 @@ export function planTruck(ctx, truck, opts = {}) {
 }
 
 // ---------------------------------------------------------------- explanations
-const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US');
+const money = (v) => (v < 0 ? '−C$' : 'C$') + Math.abs(Math.round(v)).toLocaleString('en-US');
 export { money };
 
 function explain(ctx, truck, pl, top) {
@@ -596,6 +614,9 @@ function explain(ctx, truck, pl, top) {
     const dh = dhShare < 0.01 ? 'no empty miles' : `${Math.round(dhShare * 100)}% empty miles`;
     bits.push(pl.ids.length > 1 ? `${pl.ids.length} loads, ${dh}` : dh);
   }
+  const kinds = pl.ids.map((id) => ctx.loadById[id].kind);
+  if (kinds.includes('board') && kinds.some((k) => k !== 'board')) bits.unshift('own freight out, US backhaul home');
+  else if (kinds.length && kinds.every((k) => k !== 'board')) bits.unshift('all own freight');
   if (ev.crossings.length) bits.push(`crosses at ${ctx.crossings[ev.crossings[0]].name.split(' / ')[0]}`);
   if (ev.endValue > 120) bits.push(`ends in ${name(ev.endCity)}, a strong reload market`);
   else if (ev.endValue < -120 || ev.idleH > 20) bits.push(`leaves the truck in ${name(ev.endCity)}, a slow market`);
@@ -610,29 +631,29 @@ function flipAnalysis(ctx, truck, p1, p2) {
   const main = ctx.loadById[p1.main];
   // 1) rate on #1's main load
   const dRate = (gap * a.scoreDays) / main.posted_miles;
-  out.push({ lever: 'rate', text: `If ${main.id}'s rate drops by $${dRate.toFixed(2)}/mi (to $${(main.rate_usd / main.posted_miles - dRate).toFixed(2)}/mi), plan 2 wins.`, size: dRate / (main.rate_usd / main.posted_miles) });
+  out.push({ lever: 'rate', text: `If ${main.id}'s rate drops by C$${dRate.toFixed(2)}/mi (to C$${(main.rate_cad / main.posted_miles - dRate).toFixed(2)}/mi), plan 2 wins.`, size: dRate / (main.rate_cad / main.posted_miles) });
   // 2) diesel price
   const gA = a.gallons / a.scoreDays, gB = b.gallons / b.scoreDays;
   if (Math.abs(gA - gB) > 1) {
     const dp = gap / (gA - gB);
-    if (Math.abs(dp) < 2.5) out.push({ lever: 'fuel', text: `If diesel ${dp > 0 ? 'rises' : 'falls'} by $${Math.abs(dp).toFixed(2)}/gal, plan 2 wins.`, size: Math.abs(dp) / 3.8 });
+    if (Math.abs(dp) < 2.5) out.push({ lever: 'fuel', text: `If diesel ${dp > 0 ? 'rises' : 'falls'} by C$${Math.abs(dp).toFixed(2)}/gal, plan 2 wins.`, size: Math.abs(dp) / 3.8 });
   }
   // 3) delay on #1
-  const c = ctx.carrier.cost_profile.truck_time_usd_day[truck.equipment];
+  const c = ctx.carrier.cost_profile.truck_time_day[truck.equipment];
   const h = (24 * (a.net - b.score * a.scoreDays)) / (b.score + c);
   if (h > 0 && h < 96) out.push({ lever: 'delay', text: `A ${h.toFixed(0)}-hour delay on plan 1 (breakdown, weather, dwell) makes plan 2 better.`, size: h / 48 });
   // 4) forecast load in plan 1
   if (a.forecastPart) {
     const l = ctx.loadById[a.forecastPart.id];
-    const expRev = a.forecastPart.conf * l.rate_usd + (1 - a.forecastPart.conf) * a.forecastPart.fallback;
+    const expRev = a.forecastPart.conf * l.rate_cad + (1 - a.forecastPart.conf) * a.forecastPart.fallback;
     const needed = (expRev - gap * a.scoreDays) / l.posted_miles;
-    out.push({ lever: 'forecast', text: `Plan 1 waits for ${l.id}, which isn’t posted yet. If it posts below $${needed.toFixed(2)}/mi (forecast $${(l.rate_usd / l.posted_miles).toFixed(2)}), plan 2 wins.`, size: 0.05 });
+    out.push({ lever: 'forecast', text: `Plan 1 waits for ${l.id}, which isn’t posted yet. If it posts below C$${needed.toFixed(2)}/mi (forecast C$${(l.rate_cad / l.posted_miles).toFixed(2)}), plan 2 wins.`, size: 0.05 });
   }
   // 5) forecast load in plan 2
   if (b.forecastPart) {
     const l = ctx.loadById[b.forecastPart.id];
-    const needed = l.rate_usd / l.posted_miles + (gap * b.scoreDays) / l.posted_miles / b.forecastPart.conf;
-    out.push({ lever: 'forecast', text: `Waiting wins only if ${l.id} actually posts at $${needed.toFixed(2)}/mi or more (forecast $${(l.rate_usd / l.posted_miles).toFixed(2)}).`, size: 0.1 });
+    const needed = l.rate_cad / l.posted_miles + (gap * b.scoreDays) / l.posted_miles / b.forecastPart.conf;
+    out.push({ lever: 'forecast', text: `Waiting wins only if ${l.id} actually posts at C$${needed.toFixed(2)}/mi or more (forecast C$${(l.rate_cad / l.posted_miles).toFixed(2)}).`, size: 0.1 });
   }
   return out.sort((x, y) => x.size - y.size).slice(0, 3);
 }
@@ -663,12 +684,12 @@ export function planRecovery(ctx, res, inc) {
   const rs = makeRescue(ctx, inc);
   const rescue = ctx.loadById[rs.id], lane = rs.lane, dOpen = rs.dOpen, dClose = rs.dClose, P = rs.P, D = rs.D;
   const options = [];
-  const late = (h) => (h <= 0 ? 0 : h > 12 ? L.missed_penalty_usd : L.late_penalty_usd);
+  const late = (h) => (h <= 0 ? 0 : h > 12 ? L.missed_penalty : L.late_penalty);
   for (const t of ctx.trucks) {
     if (t.down) continue;
     const r = res[t.id];
     if (t.committed) { if (t.committed.incId !== inc.id) options.push({ kind: 'truck', id: t.id, truck: t, feasible: false, why: `already assigned to rescue ${t.committed.ref}`, dist: Math.round(route(ctx, t.location, inc.city).miles) }); continue; }
-    const base = t.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue_usd }));
+    const base = t.onboard.map((x) => ({ kind: 'D', id: x.ref, city: x.to, open: x._do, close: x._dc, dwell: x.dwell_h || 1.5, w: x.weight_lb, lf: x.linear_ft, onboard: true, revenue: x.revenue }));
     let best = null, fail = null;
     for (let i = 0; i <= base.length; i++) {
       const st = cloneStops(base); st.splice(i, 0, { ...P }, { ...D });
@@ -713,25 +734,25 @@ export function planRecovery(ctx, res, inc) {
   const driveH = lane.miles / ctx.rules.speed_mph;
   for (const o of inc.outside_options) {
     if (o.id === 'POWER_ONLY') {
-      const cost = Math.max(o.min_usd, o.rate_usd_mi * lane.miles) + o.dispatch_fee_usd;
+      const cost = Math.max(o.min, o.rate_mi * lane.miles) + o.dispatch_fee;
       const arr = Math.max(o.eta_h + inc.trailer_swap_h + driveH, 0);
       const lh = Math.max(0, arr - dClose);
       options.push({ kind: 'outside', id: o.id, name: o.name, provider: o.provider, feasible: true, onTime: lh <= 0, lateH: lh, atTrailer: o.eta_h,
         delivered: arr, extraCost: cost, opportunity: 0, latePenalty: late(lh), total: cost + late(lh), reliability: o.reliability,
-        note: `$${o.rate_usd_mi.toFixed(2)}/mi × ${lane.miles} mi (min $${o.min_usd}) + $${o.dispatch_fee_usd} fee` });
+        note: `C$${o.rate_mi.toFixed(2)}/mi × ${lane.miles} mi (min C$${o.min}) + C$${o.dispatch_fee} fee` });
     } else if (o.id === 'DEALER') {
       const arr = o.repair_ready_h + driveH;
       const lh = Math.max(0, arr - dClose);
       options.push({ kind: 'outside', id: o.id, name: o.name, provider: o.provider, feasible: true, onTime: lh <= 0, lateH: lh, atTrailer: o.repair_ready_h,
         delivered: arr, extraCost: 0, opportunity: 0, latePenalty: late(lh), total: late(lh), reliability: o.reliability,
-        note: `Repair ($${o.cost_usd.toLocaleString('en-US')}) and tow are needed in every option, so only the delay counts here` });
+        note: `Repair (C$${o.cost.toLocaleString('en-US')}) and tow are needed in every option, so only the delay counts here` });
     } else if (o.id === 'MOBILE') {
       const fix = o.eta_h + o.repair_h;
       const po = inc.outside_options.find((x) => x.id === 'POWER_ONLY');
-      const poCost = Math.max(po.min_usd, po.rate_usd_mi * lane.miles) + po.dispatch_fee_usd;
+      const poCost = Math.max(po.min, po.rate_mi * lane.miles) + po.dispatch_fee;
       const arrOk = fix + driveH, arrFail = fix + po.eta_h + inc.trailer_swap_h + driveH;
       const lOk = Math.max(0, arrOk - dClose), lFail = Math.max(0, arrFail - dClose);
-      const exp = o.cost_usd + o.success_prob * late(lOk) + (1 - o.success_prob) * (poCost + late(lFail));
+      const exp = o.cost + o.success_prob * late(lOk) + (1 - o.success_prob) * (poCost + late(lFail));
       options.push({ kind: 'outside', id: o.id, name: o.name, provider: o.provider, feasible: true, onTime: lFail <= 0, lateH: lFail, atTrailer: o.eta_h,
         delivered: o.success_prob >= 0.5 ? arrOk : arrFail, extraCost: exp, opportunity: 0, latePenalty: 0, total: exp, reliability: o.success_prob,
         note: `${Math.round(o.success_prob * 100)}% chance the roadside fix works; otherwise a power-only truck is hired ${fix} h later (expected cost)` });

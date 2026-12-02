@@ -1,7 +1,7 @@
 // Load Scenario Planner — dispatcher screen
 import { buildContext, planFleet, planRecovery, money, REASONS, route } from './engine.js';
 
-const FILES = ['meta', 'rules', 'locations', 'jurisdictions', 'markets', 'fleet', 'loads', 'routes', 'incidents'];
+const FILES = ['meta', 'rules', 'locations', 'jurisdictions', 'markets', 'fleet', 'loads', 'routes', 'incidents', 'freight_bills'];
 const LS_KEY = 'lsp-demo-state-v1';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,10 +15,10 @@ state.saved.constraints ||= {}; state.saved.tasksDone ||= {}; state.saved.recove
 const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state.saved)); } catch (e) { /* ignore */ } };
 
 // ---------------------------------------------------------------- time & formatting
-const fmtD = (h) => new Date(state.ctx.now + h * 3600e3).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const fmtD = (h) => new Date(state.ctx.now + h * 3600e3).toLocaleString('en-US', { timeZone: 'America/Halifax', weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 const fmtT = (h) => {
   const d = new Date(state.ctx.now + h * 3600e3);
-  return d.toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toLocaleString('en-US', { timeZone: 'America/Halifax', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 };
 const cityName = (c) => state.ctx.loc[c].name;
 const short = (c) => state.ctx.loc[c].name.replace(/ \(.*\)/, '');
@@ -62,7 +62,7 @@ const fmtIn = (h) => {
 function render() {
   const { ctx } = state;
   $('#carrierName').textContent = `${ctx.carrier.name} · ${ctx.raw.meta.dataset.split('—')[1].trim()}`;
-  $('#clock').textContent = `${fmtT(0)} ET · demo clock`;
+  $('#clock').textContent = `${fmtT(0)} AT · demo clock`;
   $('#feedCount').textContent = `${ctx.raw.meta.sources.length} data feeds`;
   renderFleet(); renderView();
 }
@@ -86,6 +86,12 @@ document.querySelectorAll('.view').forEach((b) => b.onclick = () => go(b.dataset
 
 function bestOf(tid) { const r = state.res[tid]; return r.top[0]; }
 
+function tmsStatus(t) {
+  if (t.down) return 'UNAVAIL';
+  if (t.committed || state.saved.bookedPlans[t.id]) return 'ASSGN';
+  return t.tms_status || 'AVAIL';
+}
+const statusPill = (code) => `<span class="tms ${code.toLowerCase()}" title="${esc((state.ctx.rules.tms_status_codes || {})[code] || code)}">${code}</span>`;
 function truckPriority(tasks) {
   // most urgent open task per truck: severity first, then how soon it must be decided
   const pr = {};
@@ -109,15 +115,15 @@ function renderFleet() {
     const dest = t.tripEnd ? (t.tripEnd.city === t.location ? '· round trip' : `→ ${short(t.tripEnd.city)}`) : (t.onboard.length ? `→ ${short(t.onboard[0].to)}` : 'empty');
     const why = p ? `<div class="tnext ${p.task.sev}">${p.task.sev === 'critical' ? '⏰ act now' : p.task.due !== null && p.task.due !== undefined ? `⏰ ${fmtIn(p.task.due).replace('in ', '')}` : '•'} · ${esc(p.task.kind)}</div>` : '';
     return `<button class="tcard ${t.id === state.truckId && state.view !== 'dashboard' ? 'sel' : ''} ${t.down ? 'down' : ''}" data-t="${t.id}">
-      <div class="row"><span class="tid">${t.id}</span><span class="tbest ${b && b.ev.score < 0 ? 'neg' : ''}">${b ? money(b.ev.score) + '/day' : '—'}</span></div>
+      <div class="row"><span class="tid">${t.id} ${statusPill(tmsStatus(t))}</span><span class="tbest ${b && b.ev.score < 0 ? 'neg' : ''}">${b ? money(b.ev.score) + '/day' : '—'}</span></div>
       <div class="row"><span class="tloc">${esc(short(t.location))} ${dest}</span>${flag}</div>${why}</button>`;
   };
   const sched = (ctx.raw.fleet.on_schedule || []).slice().sort((a, b) => Date.parse(a.next_event) - Date.parse(b.next_event));
-  const kindDot = { enroute: '#16a34a', loading: '#0ea5e9', unloading: '#0ea5e9', break: '#94a3b8', shop: '#f59e0b', home: '#94a3b8', booked: '#0e5e6f' };
+  const kindDot = { depship: '#16a34a', arrship: '#0ea5e9', arrcons: '#0ea5e9', depcons: '#16a34a', assgn: '#0e5e6f', unavail: '#94a3b8', enroute: '#16a34a', loading: '#0ea5e9', unloading: '#0ea5e9', break: '#94a3b8', shop: '#f59e0b', home: '#94a3b8', booked: '#0e5e6f' };
   const srow = (x) => {
     const h = (Date.parse(x.next_event) - ctx.now) / 3600e3;
     const det = x.detail.replace(/\d{4}-\d\d-\d\dT[\d:]+-05:00/, fmtT(h));
-    return `<div class="srow" title="On schedule — no decision needed. ${esc(x.driver)} · ${x.equipment}"><i style="background:${kindDot[x.kind]}"></i><span class="tid">${x.id}</span><span class="sst">${esc(x.status.split(' · ')[1] || x.status)}<em>${esc(x.status.split(' · ')[0])} · ${esc(det)}</em></span></div>`;
+    return `<div class="srow" title="On schedule — no decision needed. ${esc(x.driver)} · ${x.equipment}"><i style="background:${kindDot[x.kind] || '#94a3b8'}"></i><span class="tid">${x.id}<br>${statusPill(x.tms_status || 'AVAIL')}</span><span class="sst">${esc(x.status.split(' · ')[1] || x.status)}<em>${esc(x.status.split(' · ')[0])} · ${esc(det)}</em></span></div>`;
   };
   $('#fleetList').innerHTML = `
     <div class="fsec">Needs a decision <span>${need.length}</span></div>${need.map(card).join('')}
@@ -136,10 +142,11 @@ function renderFleet() {
 }
 function flagOf(t) {
   if (t.team) return '<span class="tag info">team</span>';
-  if (t.division === 'CA') return '<span class="tag info">Canadian</span>';
   if (t.drivers[0].hos.cycle_left_h < 12) return '<span class="tag warn">low hours</span>';
   if (!t.drivers.every((x) => x.credentials.passport || x.credentials.fast_card)) return '<span class="tag bad">no passport</span>';
-  if (t.equipment !== 'van') return `<span class="tag">${t.equipment}</span>`;
+  if (t.temp_zones === 2) return '<span class="tag info">multi-temp</span>';
+  if (t.equipment === 'van') return '<span class="tag">dry van</span>';
+  if (t.group === 'P&D' || t.group === 'LH-CAN') return `<span class="tag">${t.group}</span>`;
 
   return '';
 }
@@ -153,7 +160,7 @@ function currentRoute(r) {
     return { route: `Waits in ${short(t.location)} for the next load`, detail: '', b };
   }
   const parts = [];
-  if (t.onboard.length) parts.push(`delivers ${t.onboard.map((o) => `${o.ref} (${num(o.weight_lb)} lb)`).join(', ')}`);
+  if (t.onboard.length) parts.push(`delivers ${t.onboard.map((o) => `${o.ref} (${o.pallets || o.linear_ft / 2} PLT ${o.temp || ''})`).join(', ')}`);
   if (t.committed) parts.push(`${parts.length ? 'then ' : ''}rescues ${t.committed.ref} for ${t.committed.from} (${short(t.committed.P.city)} → ${short(t.committed.D.city)})`);
   if (te && cities[cities.length - 1] === te.city && (t.committed || !t.onboard.length || t.onboard[t.onboard.length - 1].to !== te.city)) parts.push(`${parts.length ? 'then ' : ''}drives empty to ${short(te.city)}`);
   return { route: cities.map(short).join(' → '), detail: `${parts.join(', ')} · ${num(b.miles)} mi · ${b.days.toFixed(1)} days`, b };
@@ -163,7 +170,7 @@ function renderTruck() {
   if (state.res[state.truckId].down) state.truckId = ctx.trucks.find((x) => !x.down).id;
   const r = state.res[state.truckId]; const t = r.truck; const d = t.drivers[0];
   const lf = t.onboard.reduce((s, x) => s + x.linear_ft, 0), w = t.onboard.reduce((s, x) => s + x.weight_lb, 0);
-  const load = t.onboard.length ? `carrying ${num(w)} lb, ${t.linear_ft - lf} ft of trailer free` : `empty ${esc(t.trailer)}`;
+  const load = t.onboard.length ? `carrying ${lf / 2} pallets ${t.onboard[0].temp || ''} (${num(w)} lb), ${(t.linear_ft - lf) / 2} pallet positions free` : `empty ${esc(t.trailer)}`;
   const te = t.tripEnd;
   const home = te ? ` Must finish in <b>${esc(cityJ(te.city))}</b> by <b>${fmtD(te.by)}</b> <span class="muted">· ${esc(te.reason)}</span>` : ' No fixed trip end.';
   const cr = currentRoute(r);
@@ -186,7 +193,7 @@ function plannerStrip(r) {
   const ping = fmtT((Date.parse(t.telematics.last_ping) - state.ctx.now) / 3600e3);
   const steps = [
     ['ELD', `${t.telematics.provider} · ${ping}`],
-    ['Load boards', `${r.screened} loads`],
+    ['Freight', `${r.screened} loads · own + US boards`],
     ['Screened', `${r.candidates} fit · ${fmtMs(tm.screen || 0)}`],
     ['Simulated', `${num(r.evals)} plans · ${fmtMs(tm.simulate || 0)}`],
     ['Ranked', `${r.top.length} options · ${fmtMs(tm.rank || 0)}`],
@@ -228,6 +235,11 @@ function bookLabel(loads) {
   const n = (k) => (k === 1 ? '1 load' : `${k} loads`);
   return w ? `Book ${n(p)} + watch ${w}` : `Book ${n(p)}`;
 }
+const price = (l) => (l.currency === 'USD' ? `<span title="≈ ${money(l.rate_cad)}">US$${num(l.rate)}</span>` : money(l.rate_cad));
+const rpm = (l) => (l.currency === 'USD' ? `US$${(l.rate / l.posted_miles).toFixed(2)}/mi` : `C$${(l.rate_cad / l.posted_miles).toFixed(2)}/mi`);
+const TEMP_CLS = { 'FROZEN-10': 'fz', 'FROZEN-5': 'fz', FRESH28: 'ch', FRESH32: 'cl', FRESH34: 'cl', DRY: 'dr' };
+const tempTag = (t) => (t ? `<span class="tt ${TEMP_CLS[t] || ''}">${t.startsWith('FROZEN') ? '❄ ' : ''}${t}</span>` : '');
+const srcTag = (l) => (l.kind === 'board' ? `<span class="src-b">${esc(l.source)}</span>` : l.kind === 'linehaul' ? '<span class="src-o">Own · linehaul</span>' : l.kind === 'customer' ? '<span class="src-o">Own · pickup</span>' : '');
 const loadLine = (l) => `${esc(short(l.origin))} → ${esc(short(l.destination))}`;
 
 function renderPlans(r) {
@@ -236,7 +248,7 @@ function renderPlans(r) {
   $('#plans').innerHTML = r.top.map((pl, i) => {
     const ev = pl.ev, ctx = state.ctx, v = pl.vsBase;
     const loads = pl.ids.map((id) => ctx.loadById[id]).sort((a, b) => a._po - b._po);
-    const rows = loads.map((l) => `<li><span>${loadLine(l)}</span><span class="when">${fmtT(l._po)}</span><span class="amt">${l.status === 'forecast' ? `<span class="tag warn" title="Not posted yet. Expected ${money(l.rate_usd)}; counted at ${Math.round(l.forecast.confidence * 100)}% confidence">~${money(l.rate_usd)}</span>` : money(l.rate_usd)}</span></li>`).join('');
+    const rows = loads.map((l) => `<li><span>${loadLine(l)}<em class="lsub">${srcTag(l)} ${tempTag(l.temp)} ${l.pallets} PLT</em></span><span class="when">${fmtT(l._po)}</span><span class="amt">${l.status === 'forecast' ? `<span class="tag warn" title="Not posted yet; counted at ${Math.round(l.forecast.confidence * 100)}% confidence">~${price(l)}</span>` : price(l)}</span></li>`).join('');
     const why = (pl.why.split(' — ')[1] || '').replace(/\.$/, '').split(', ').slice(0, 2).join(', ');
     const tag = ev.home ? (ev.home.met ? `<span class="tag good">in ${esc(short(ev.home.city))} on time</span>` : `<span class="tag bad">${Math.round(ev.home.late)} h late to ${esc(short(ev.home.city))}</span>`) : '';
     const isBooked = booked && booked.key === pl.key;
@@ -268,10 +280,11 @@ function confirmBook(r, pl) {
   const ctx = state.ctx, t = r.truck;
   const loads = pl.ids.map((id) => ctx.loadById[id]).sort((a, b) => a._po - b._po);
   const posted = loads.filter((l) => l.status !== 'forecast'), watch = loads.filter((l) => l.status === 'forecast');
-  const row = (l) => `<tr><td class="mono">${l.id}</td><td><b>${loadLine(l)}</b><div class="muted">${esc(l.commodity)} · ${num(l.weight_lb)} lb · pickup ${fmtT(l._po)}–${fmtT(l._pc)}</div></td><td>${esc(l.broker.name)}<div class="muted">via ${esc(l.source)}</div></td><td class="amt">${money(l.rate_usd)}</td></tr>`;
+  const row = (l) => `<tr><td class="mono">${l.id}</td><td><b>${loadLine(l)}</b><div class="muted">${esc(l.commodity)} · ${l.pallets} PLT ${esc(l.temp)} · ${num(l.weight_lb)} lb · pickup ${fmtT(l._po)}–${fmtT(l._pc)}</div></td><td>${esc(l.broker.name)}<div class="muted">${l.kind === 'board' ? 'via ' + esc(l.source) : 'own freight · ' + esc(l.status)}</div></td><td class="amt">${price(l)}</td></tr>`;
   $('#modalBox').innerHTML = `<h3>Book for ${t.id} (${esc(t.drivers.map((d) => d.name).join(' & '))})?</h3>
     <p class="muted">Plan: <b>${esc(planName(pl))}</b> — expected ${money(pl.ev.net)} net, ${money(pl.ev.score)}/day</p>
-    ${posted.length ? `<div class="p-label">Book now — rate confirmation requested from the broker</div><table class="btable">${posted.map(row).join('')}</table>` : ''}
+    ${posted.filter((l) => l.kind !== 'board').length ? `<div class="p-label">Our freight — added to the trip in the TMS (freight bills → PLANNED)</div><table class="btable">${posted.filter((l) => l.kind !== 'board').map(row).join('')}</table>` : ''}
+    ${posted.filter((l) => l.kind === 'board').length ? `<div class="p-label" style="margin-top:12px">US load boards — book now, rate confirmation requested from the broker</div><table class="btable">${posted.filter((l) => l.kind === 'board').map(row).join('')}</table>` : ''}
     ${watch.length ? `<div class="p-label" style="margin-top:12px">Not posted yet — we’ll alert you when it posts</div><table class="btable">${watch.map(row).join('')}</table>` : ''}
     <p class="muted" style="font-size:12px">Booked loads are removed from every other truck’s options and the fleet is re-planned.</p>
     <div class="actions"><button class="btn primary" id="mOk">Confirm booking</button><button class="btn" id="mCancel">Cancel</button></div>`;
@@ -317,8 +330,9 @@ function tabRoute(r, pl) {
     const l = ctx.loadById[s.id];
     const what = s.committed ? `<b class="rescue-t">${s.kind === 'P' ? 'Hook the loaded trailer' : 'Deliver'} ${esc(r.truck.committed.ref)}</b> — rescue for ${r.truck.committed.from} (committed)` : s.kind === 'H' ? `Trip end — ${esc(r.truck.tripEnd ? r.truck.tripEnd.reason : 'home')}` : s.onboard ? 'Deliver freight already on board (current route)' : `<b class="added">${s.kind === 'P' ? 'Pick up' : 'Deliver'} ${s.id}</b> — added load${s.partial ? ' (partial)' : ''}`;
     const wait = s._waited > 0.5 ? ` · waits ${s._waited.toFixed(0)} h` : '';
-    html += `<li><span class="n ${s.kind === 'D' || s.kind === 'H' ? 'd' : ''}">${n}</span><div><b>${esc(cityJ(s.city))}</b><div class="s">${what}${!s.onboard && s.kind === 'P' && l.status === 'forecast' ? ' — <b style="color:var(--warn)">not posted yet</b>' : ''}</div></div>
-      <div class="t">${fmtT(s._arrive)}${wait}</div></li>`;
+    const info = l && !s.onboard && !s.committed && s.kind === 'P' ? `<div class="s">${srcTag(l)} ${tempTag(l.temp)} ${l.pallets} PLT · ${num(l.weight_lb)} lb · ${price(l)}${l.currency === 'USD' ? ` (≈ ${money(l.rate_cad)})` : ''}${l.rating_note ? ' · ' + esc(l.rating_note) : ''}${l.kind === 'board' ? ` · ${esc(l.broker.name)}` : ''}</div>` : '';
+    html += `<li><span class="n ${s.kind === 'D' || s.kind === 'H' ? 'd' : ''}">${n}</span><div><b>${esc(cityJ(s.city))}</b>${''}<div class="s">${what}${!s.onboard && s.kind === 'P' && l.status === 'forecast' ? ' — <b style="color:var(--warn)">not posted yet</b>' : ''}</div></div>
+      ${info}<div class="t">${fmtT(s._arrive)}${wait}</div></li>`;
   });
   return html + '</ul>';
 }
@@ -351,7 +365,7 @@ function tabMoney(r, pl) {
 function tabChange(r, pl) {
   const levers = state.planIdx === 0 && r.flip ? r.flip.map((f) => `<div class="lever">${esc(f.text)}</div>`).join('') : '<div class="muted">Shown for the best plan.</div>';
   const addons = (pl.addOns || []).map((a) => { const l = state.ctx.loadById[a.id];
-    return `<div><span>+ ${loadLine(l)} ($${(l.rate_usd / l.posted_miles).toFixed(2)}/mi)</span><span class="muted">${money(a.delta)}/day${a.why.length ? ' · ' + esc(a.why.join(', ')) : ''}</span></div>`; }).join('') || '<div class="muted">None improved this plan.</div>';
+    return `<div><span>+ ${loadLine(l)} (${rpm(l)})</span><span class="muted">${money(a.delta)}/day${a.why.length ? ' · ' + esc(a.why.join(', ')) : ''}</span></div>`; }).join('') || '<div class="muted">None improved this plan.</div>';
   return `<div class="two"><div><div class="p-label">This plan stops being best if…</div><div class="levers">${levers}</div></div>
     <div class="addons"><div class="p-label">Extra loads tried on this plan</div>${addons}</div></div>`;
 }
@@ -363,7 +377,7 @@ function tabRejected(r) {
   if (state.openReason) {
     const ids = Object.entries(r.reasons).filter(([, v]) => v === state.openReason).map(([id]) => id).slice(0, 40);
     list = `<div class="rejects"><table>${ids.map((id) => { const l = state.ctx.loadById[id];
-      return `<tr><td class="mono">${id}</td><td>${loadLine(l)}</td><td>${l.equipment}${l.partial ? ' · partial' : ''}</td><td>$${(l.rate_usd / l.posted_miles).toFixed(2)}/mi</td><td class="muted">${state.openReason === 'driver_rule' && r.ruleDetail[id] ? '<b>' + esc(r.ruleDetail[id]) + '</b>' : l.note ? esc(l.note) : ''}</td></tr>`; }).join('')}</table></div>`;
+      return `<tr><td class="mono">${id}</td><td>${loadLine(l)}</td><td>${l.equipment}${l.partial ? ' · partial' : ''}</td><td>${rpm(l)}</td><td class="muted">${state.openReason === 'driver_rule' && r.ruleDetail[id] ? '<b>' + esc(r.ruleDetail[id]) + '</b>' : l.note ? esc(l.note) : ''}</td></tr>`; }).join('')}</table></div>`;
   }
   return `<p class="lead">${r.screened} loads checked. Click a reason to see the loads.${r.funnel.driver_rule ? ` <b>${r.funnel.driver_rule}</b> were removed by the Driver Profile.` : ''}</p><div class="freasons">${chips}</div>${list}`;
 }
@@ -446,7 +460,7 @@ $('#btnSources').onclick = () => {
   const m = state.ctx.raw.meta;
   openDrawer(`<h3>Where every number comes from</h3><p class="muted">In the demo these feeds are simulated JSON files in <span class="mono">/data</span>. Swap a file and the plans re-rank. In production each one is a live API.</p>
     ${m.sources.map((s) => `<div class="src"><b>${esc(s.feed)}</b><div>${esc(s.provider)}</div><div class="muted">${esc(s.what)}</div><div class="mono muted">${esc(s.file)} · as of ${s.as_of === 'static' ? 'static' : fmtT((Date.parse(s.as_of) - state.ctx.now) / 3600e3) + ' ET'}</div></div>`).join('')}
-    <p class="muted" style="font-size:12px">${esc(m.generated_by)} · FX ${m.fx_cad_usd} USD per CAD · ${esc(m.timezone_note)}</p>`);
+    <p class="muted" style="font-size:12px">${esc(m.generated_by)} · FX 1 USD = C$${(1 / m.fx_cad_usd).toFixed(3)} · ${esc(m.timezone_note)}</p>`);
 };
 
 $('#btnWhatIf').onclick = () => {
@@ -473,58 +487,99 @@ async function resetDemo() {
 $('#btnReset').onclick = resetDemo;
 $('#btnReset2').onclick = resetDemo;
 
-// ---------------------------------------------------------------- load boards (US routes)
-const BOARD_INFO = {
-  DAT: { api: 'DAT One API', color: '#1d4ed8' }, Truckstop: { api: 'Truckstop Load Board API', color: '#ea580c' },
-  '123Loadboard': { api: '123Loadboard API', color: '#16a34a' }, 'Uber Freight': { api: 'Uber Freight Carrier Bidding API', color: '#111827' },
-};
-state.bf = { region: 'us', equip: 'all', q: '' };
-function regionOf(l) {
-  const oc = state.ctx.loc[l.origin].country, dc = state.ctx.loc[l.destination].country;
-  return oc !== dc ? 'cross' : oc === 'US' ? 'us' : 'ca';
-}
-function renderBoards() {
-  const ctx = state.ctx, bf = state.bf;
+// ---------------------------------------------------------------- freight: our freight (TMS) + US load boards
+state.ff = { tab: 'boards', origin: null };
+function freightInPlans() {
   const used = {}, fits = {};
   for (const [tid, r] of Object.entries(state.res)) {
     for (const pl of r.top) for (const id of pl.ids) (used[id] ||= new Set()).add(tid);
     for (const [id, why] of Object.entries(r.reasons || {})) if (why === 'weak') (fits[id] ||= new Set()).add(tid);
   }
-  const posted = ctx.loads.filter((l) => l.status !== 'forecast');
+  return { used, fits };
+}
+function renderBoards() {
+  const tabs = `<div class="ftabs"><button class="seg ${state.ff.tab === 'own' ? 'on' : ''}" data-ft="own">Our freight (TMS)</button><button class="seg ${state.ff.tab === 'boards' ? 'on' : ''}" data-ft="boards">US load boards</button></div>`;
+  $('#viewBoards').innerHTML = tabs + `<div id="fbody"></div>`;
+  document.querySelectorAll('[data-ft]').forEach((b) => b.onclick = () => { state.ff.tab = b.dataset.ft; renderBoards(); });
+  if (state.ff.tab === 'own') renderOwnFreight(); else renderLoadBoards();
+}
+function truckButtons(id, used, fits) {
+  return used[id] ? [...used[id]].map((t) => `<button class="btn sm primary" data-tr="${t}">${t}</button>`).join(' ')
+    : fits[id] ? `<span class="muted small">fits ${[...fits[id]].slice(0, 3).join(', ')}</span>` : '<span class="muted small">—</span>';
+}
+function renderOwnFreight() {
+  const ctx = state.ctx, { used, fits } = freightInPlans();
+  const fbs = (ctx.raw.freight_bills || {}).freight_bills || [];
+  const fbById = Object.fromEntries(fbs.map((f) => [f.id, f]));
+  const bookedIds = new Set(Object.values(state.saved.bookedPlans).flatMap((b) => b.ids));
+  const own = ctx.loads.filter((l) => l.kind === 'linehaul' || l.kind === 'customer');
+  const terms = ctx.raw.locations.terminals || {};
+  const origins = [...new Set(own.map((l) => l.origin))].sort((a, b) => (terms[b] ? 1 : 0) - (terms[a] ? 1 : 0));
+  const sel = state.ff.origin;
+  const list = own.filter((l) => !sel || l.origin === sel).sort((a, b) => a._pc - b._pc);
+  const card = (l) => {
+    const fbl = (l.fbs || []).map((id) => fbById[id]).filter(Boolean);
+    const st = bookedIds.has(l.id) ? 'PLANNED' : l.status;
+    return `<div class="fcard ${bookedIds.has(l.id) ? 'planned' : ''}">
+      <div class="fc-h"><span class="mono">${l.id}</span>${statusPill(st)}${tempTag(l.temp)}<b>${esc(short(l.origin))} → ${esc(short(l.destination))}</b><span class="muted small">${num(l.posted_miles)} mi</span>
+        <span class="fc-r"><b>${l.pallets} PLT</b> · ${num(l.weight_lb)} lb · ${money(l.rate_cad)}</span></div>
+      <div class="muted small">${l.kind === 'linehaul' ? 'Linehaul to the destination terminal' : 'Customer pickup'} · pickup by ${fmtT(l._pc)} · deliver by ${fmtT(l._dc)} · ${esc(l.rating_note || '')}</div>
+      ${fbl.length ? `<table class="fbt"><tr><th>FB #</th><th>Shipper</th><th>Consignee</th><th>Commodity</th><th>Temp</th><th class="r">PLT</th><th class="r">Rating</th><th class="r">Total</th></tr>
+        ${fbl.map((f) => `<tr><td class="mono">${f.id}</td><td>${esc(f.shipper)}<div class="muted small">${esc(cityJ(f.shipper_city))}</div></td><td>${esc(f.consignee)}<div class="muted small">${esc(cityJ(f.consignee_city))}</div></td>
+          <td>${esc(f.commodity)}</td><td>${tempTag(f.temp)}</td><td class="r">${f.pallets}</td><td class="r small">${f.pallets} × C$${f.rating.rate_per_pallet} + ${f.rating.fsc_pct}% FSC</td><td class="r">${money(f.rating.total)}</td></tr>`).join('')}</table>` : ''}
+      <div class="fc-t">${st === 'PLANNED' ? 'On a booked trip' : 'In top plans of'} ${truckButtons(l.id, used, fits)}</div></div>`;
+  };
+  const totalPal = list.reduce((x, l) => x + l.pallets, 0);
+  $('#fbody').innerHTML = `<div class="card"><div class="card-h"><h3>Our freight</h3><span class="muted">${list.length} linehauls and pickups · ${totalPal} pallets · freight bills from the TMS, rated per pallet in CAD + fuel surcharge</span></div>
+    <div class="bfilters"><button class="seg ${!sel ? 'on' : ''}" data-org="">All</button>${origins.map((o) => `<button class="seg ${sel === o ? 'on' : ''}" data-org="${o}">${esc(terms[o] ? short(o) + ' terminal' : short(o))}</button>`).join('')}</div>
+    ${list.map(card).join('') || '<p class="muted">Nothing waiting.</p>'}</div>`;
+  document.querySelectorAll('[data-org]').forEach((b) => b.onclick = () => { state.ff.origin = b.dataset.org || null; renderOwnFreight(); });
+  document.querySelectorAll('[data-tr]').forEach((b) => b.onclick = () => go('planner', { truck: b.dataset.tr }));
+}
+const BOARD_INFO = {
+  DAT: { api: 'DAT One API', color: '#1d4ed8' }, Truckstop: { api: 'Truckstop Load Board API', color: '#ea580c' },
+  '123Loadboard': { api: '123Loadboard API', color: '#16a34a' }, 'Uber Freight': { api: 'Uber Freight Carrier Bidding API', color: '#111827' },
+};
+state.bf = { region: 'into', equip: 'all', q: '' };
+function regionOf(l) {
+  const oc = state.ctx.loc[l.origin].country, dc = state.ctx.loc[l.destination].country;
+  return oc !== dc ? (dc === 'CA' ? 'into' : 'out') : oc === 'US' ? 'us' : 'ca';
+}
+function renderLoadBoards() {
+  const ctx = state.ctx, bf = state.bf, { used, fits } = freightInPlans();
+  const posted = ctx.loads.filter((l) => l.kind === 'board' && l.status !== 'forecast');
   const boards = Object.keys(BOARD_INFO).map((b) => {
     const ls = posted.filter((l) => l.source === b);
     const last = ls.reduce((m, l) => Math.max(m, Date.parse(l.posted_at)), 0);
-    return { b, n: ls.length, us: ls.filter((l) => regionOf(l) !== 'ca').length, used: ls.filter((l) => used[l.id]).length, last: (last - ctx.now) / 3600e3, ms: (state.fetchMs.loads || 0) * (ls.length / posted.length) };
+    return { b, n: ls.length, into: ls.filter((l) => regionOf(l) === 'into').length, used: ls.filter((l) => used[l.id]).length, last: (last - ctx.now) / 3600e3, ms: (state.fetchMs.loads || 0) * (ls.length / Math.max(1, posted.length)) };
   });
-  const rows = posted.filter((l) => (bf.region === 'all' || (bf.region === 'us' ? regionOf(l) !== 'ca' : regionOf(l) === bf.region)) && (bf.equip === 'all' || l.equipment === bf.equip)
+  const rows = posted.filter((l) => (bf.region === 'all' || regionOf(l) === bf.region) && (bf.equip === 'all' || l.equipment === bf.equip)
       && (!bf.q || `${l.id} ${cityJ(l.origin)} ${cityJ(l.destination)} ${l.broker.name} ${l.commodity}`.toLowerCase().includes(bf.q.toLowerCase())))
     .sort((a, b) => (used[b.id] ? 1 : 0) - (used[a.id] ? 1 : 0) || (fits[b.id] ? 1 : 0) - (fits[a.id] ? 1 : 0) || a._po - b._po);
-  const tag = (l) => ({ us: '<span class="pill">US</span>', cross: '<span class="pill soon">US ⇄ CA</span>', ca: '<span class="pill">CA</span>' })[regionOf(l)];
-  const truckCell = (l) => used[l.id] ? [...used[l.id]].map((t) => `<button class="btn sm primary" data-tr="${t}">${t}</button>`).join(' ')
-    : fits[l.id] ? `<span class="muted small">fits ${[...fits[l.id]].slice(0, 3).join(', ')}</span>` : '<span class="muted small">—</span>';
-  $('#viewBoards').innerHTML = `
+  const tag = (l) => ({ into: '<span class="pill ok">US → CA</span>', out: '<span class="pill soon">CA → US</span>', us: '<span class="pill late" title="Cabotage: a Canadian carrier can’t haul US domestic freight">US domestic</span>', ca: '<span class="pill">CA</span>' })[regionOf(l)];
+  $('#fbody').innerHTML = `
     <div class="boards">${boards.map((x) => `<div class="card board"><div class="bd-h"><i style="background:${BOARD_INFO[x.b].color}"></i><b>${x.b}</b><span class="pill ok">connected</span></div>
-      <div class="muted small">${BOARD_INFO[x.b].api} (simulated)</div>
-      <div class="bd-n"><div><b>${x.n}</b><span>loads</span></div><div><b>${x.us}</b><span>US / cross-border</span></div><div><b>${x.used}</b><span>in plans</span></div></div>
+      <div class="muted small">${BOARD_INFO[x.b].api} (simulated) · USD</div>
+      <div class="bd-n"><div><b>${x.n}</b><span>loads</span></div><div><b>${x.into}</b><span>backhauls into Canada</span></div><div><b>${x.used}</b><span>in plans</span></div></div>
       <div class="muted small">last post ${fmtT(x.last)} · synced ${fmtMs(x.ms)}</div></div>`).join('')}</div>
     <div class="card">
-      <div class="card-h"><h3>Loads</h3><span class="muted">${rows.length} shown · loads already in a truck's top plans first</span></div>
+      <div class="card-h"><h3>US loads</h3><span class="muted">${rows.length} shown · rates in USD, converted at 1 USD = C$${ctx.fx.toFixed(3)} · loads in a truck's top plans first</span></div>
       <div class="bfilters">
-        ${[['us', 'US routes (US + cross-border)'], ['cross', 'Cross-border only'], ['ca', 'Canada'], ['all', 'All']].map(([k, v]) => `<button class="seg ${bf.region === k ? 'on' : ''}" data-reg="${k}">${v}</button>`).join('')}
-        <select id="bEquip">${['all', 'van', 'reefer', 'flatbed'].map((e) => `<option ${bf.equip === e ? 'selected' : ''} value="${e}">${e === 'all' ? 'All equipment' : e}</option>`).join('')}</select>
+        ${[['into', 'Backhauls into Canada'], ['out', 'Canada → US'], ['us', 'US domestic (cabotage)'], ['all', 'All']].map(([k, v]) => `<button class="seg ${bf.region === k ? 'on' : ''}" data-reg="${k}">${v}</button>`).join('')}
+        <select id="bEquip">${['all', 'reefer', 'van'].map((e) => `<option ${bf.equip === e ? 'selected' : ''} value="${e}">${e === 'all' ? 'All equipment' : e}</option>`).join('')}</select>
         <input id="bQ" placeholder="Search city, broker, load…" value="${esc(bf.q)}">
       </div>
       <div class="btable2"><table>
-        <tr><th>Load</th><th>Board</th><th>Lane</th><th></th><th>Pickup</th><th>Equip.</th><th>Weight</th><th class="r">Rate</th><th class="r">$/mi</th><th>Broker</th><th>Truck</th></tr>
-        ${rows.slice(0, 120).map((l) => `<tr class="${used[l.id] ? 'inplan' : ''}"><td class="mono">${l.id}</td><td><i class="bdot" style="background:${BOARD_INFO[l.source].color}"></i>${esc(l.source)}</td>
-          <td>${esc(cityJ(l.origin))} → ${esc(cityJ(l.destination))}<div class="muted small">${num(l.posted_miles)} mi${l.partial ? ' · partial' : ''}</div></td><td>${tag(l)}</td>
-          <td>${fmtT(l._po)}</td><td>${l.equipment}</td><td>${num(l.weight_lb)}</td><td class="r">${money(l.rate_usd)}</td><td class="r">$${(l.rate_usd / l.posted_miles).toFixed(2)}</td>
-          <td>${esc(l.broker.name)}<div class="muted small">credit ${l.broker.credit_score} · pays ${l.broker.days_to_pay} d</div></td><td>${truckCell(l)}</td></tr>`).join('')}
+        <tr><th>Load</th><th>Board</th><th>Lane</th><th></th><th>Pickup</th><th>Temp</th><th class="r">PLT</th><th class="r">USD</th><th class="r">CAD</th><th class="r">US$/mi</th><th>Broker</th><th>Truck</th></tr>
+        ${rows.slice(0, 150).map((l) => `<tr class="${used[l.id] ? 'inplan' : ''}"><td class="mono">${l.id}</td><td><i class="bdot" style="background:${BOARD_INFO[l.source].color}"></i>${esc(l.source)}</td>
+          <td>${esc(cityJ(l.origin))} → ${esc(cityJ(l.destination))}<div class="muted small">${num(l.posted_miles)} mi${l.note ? ' · ' + esc(l.note) : ''}</div></td><td>${tag(l)}</td>
+          <td>${fmtT(l._po)}</td><td>${tempTag(l.temp)}</td><td class="r">${l.pallets}</td><td class="r">US$${num(l.rate)}</td><td class="r muted">${money(l.rate_cad)}</td><td class="r">${(l.rate / l.posted_miles).toFixed(2)}</td>
+          <td>${esc(l.broker.name)}<div class="muted small">credit ${l.broker.credit_score} · pays ${l.broker.days_to_pay} d</div></td><td>${regionOf(l) === 'us' ? '<span class="muted small">cabotage</span>' : truckButtons(l.id, used, fits)}</td></tr>`).join('')}
       </table></div>
     </div>`;
-  document.querySelectorAll('[data-reg]').forEach((b) => b.onclick = () => { bf.region = b.dataset.reg; renderBoards(); });
-  $('#bEquip').onchange = (e) => { bf.equip = e.target.value; renderBoards(); };
-  $('#bQ').onchange = (e) => { bf.q = e.target.value; renderBoards(); };
+  document.querySelectorAll('[data-reg]').forEach((b) => b.onclick = () => { bf.region = b.dataset.reg; renderLoadBoards(); });
+  $('#bEquip').onchange = (e) => { bf.equip = e.target.value; renderLoadBoards(); };
+  $('#bQ').onchange = (e) => { bf.q = e.target.value; renderLoadBoards(); };
   document.querySelectorAll('[data-tr]').forEach((b) => b.onclick = () => go('planner', { truck: b.dataset.tr }));
 }
 
@@ -533,6 +588,7 @@ const RULE_LABELS = {
   homeMode: (v, c) => (v === 'none' ? 'Open trip end' : v === 'set' ? `Finish in ${short(c.home)} by ${fmtD((Date.parse(c.homeBy) - state.ctx.now) / 3600e3)}` : null),
   homeHard: () => 'Trip-end deadline is a must',
   maxDays: (v) => `Max ${v} days out`,
+  group: (v) => `Group ${v}`,
   availableFrom: (v) => `Available from ${fmtT(v)}`,
   noRestart: () => 'No restart on the road',
   maxLoads: (v) => `Max ${v} load${v > 1 ? 's' : ''} per plan`,
@@ -545,7 +601,7 @@ const RULE_LABELS = {
   passport: (v) => (v ? 'Has passport' : 'No passport'),
   fast: (v) => (v ? 'Has FAST card' : 'No FAST card'),
   avoid: (v) => `Avoid ${v.join(', ')}`,
-  minRpm: (v) => `Loads ≥ $${(+v).toFixed(2)}/mi`,
+  minRpm: (v) => `Loads ≥ C$${(+v).toFixed(2)}/mi`,
   maxWeight: (v) => `Loads ≤ ${num(v)} lb`,
   excludeCommodities: (v) => `No ${v.join(', ').toLowerCase()}`,
   minCredit: (v) => `Broker credit ≥ ${v}`,
@@ -563,7 +619,8 @@ function readNotes(text, t) {
   if (/no passport/i.test(T)) add('No passport → no border loads', 'no passport', () => { set('#rPassport', false)(); set('#rFast', false)(); });
   else if (/has (a )?passport/i.test(T)) add('Has passport', 'has passport', set('#rPassport', true));
   if (/no restarts?( on the road)?/i.test(T)) add('No 34-hour restart on the road', T.match(/no restarts?( on the road)?/i)[0], set('#rNoRestart', true));
-  if ((m = T.match(/wants the restart at home/i))) add('No restart on the road (restart at home)', m[0], set('#rNoRestart', true));
+  if ((m = T.match(/wants the (36-hour )?(restart|reset) at home/i))) add('No reset on the road (at home)', m[0], set('#rNoRestart', true));
+  if ((m = T.match(/\bno us\b|no border|canada only/i))) add('No border crossings', m[0], set('#rNoBorder', true));
   if ((m = T.match(/posted loads only|doesn'?t like waiting on forecasts/i))) add('Posted loads only (no forecasts)', m[0], set('#rOnlyPosted', true));
   if ((m = T.match(/max (\d+(?:\.\d+)?) days? out/i))) add(`Max ${m[1]} days out`, m[0], set('#rMaxDays', m[1]));
   if ((m = T.match(/working local|home nightly|no overnights?/i))) add('Max 1 day out (home nightly)', m[0], set('#rMaxDays', 1));
@@ -600,13 +657,21 @@ function openRules(tid) {
   const jurs = Object.keys(ctx.jur).sort((a, b) => (ctx.jur[a].country === ctx.jur[b].country ? a.localeCompare(b) : ctx.jur[a].country === 'US' ? -1 : 1));
   const comms = [...new Set(ctx.loads.filter((l) => l.equipment === t.equipment).map((l) => l.commodity))].sort();
   const homeBy = c.homeBy || (raw.trip_end && raw.trip_end.by);
-  const toLocal = (iso) => { if (!iso) return ''; const dt = new Date(Date.parse(iso) - 5 * 3600e3); return dt.toISOString().slice(0, 16); };
+  const toLocal = (iso) => { if (!iso) return ''; const dt = new Date(Date.parse(iso) - 4 * 3600e3); return dt.toISOString().slice(0, 16); };
   const cities = Object.values(ctx.loc).sort((a, b) => a.name.localeCompare(b.name));
   const num_ = (id, label, val, hint, step = 1) => `<label class="f"><span>${label}</span><input type="number" id="${id}" value="${val ?? ''}" step="${step}" placeholder="no limit"><em>${hint}</em></label>`;
   const chk = (id, label, val, hint) => `<label class="c"><input type="checkbox" id="${id}" ${val ? 'checked' : ''}><span>${label}${hint ? `<em>${hint}</em>` : ''}</span></label>`;
   $('#modalBox').classList.add('wide');
   $('#modalBox').innerHTML = `<h3>Driver Profile — ${t.id} · ${esc(raw.drivers.map((x) => x.name).join(' & '))}</h3>
     <p class="muted">Anything set here is a hard limit: loads and plans that break it are removed before ranking.</p>
+    <div class="drec">
+      <div><span>Driver ID</span><b class="mono">${esc(d0.id || '—')}</b></div>
+      <div><span>P/Unit</span><b>${esc(d0.power_unit || t.id.replace('T-', ''))}</b></div>
+      <div><span>Status</span><b>${statusPill(tmsStatus(t))}</b></div>
+      <div><span>PTA (planned time avail.)</span><b>${d0.planned_time_available ? fmtT((Date.parse(d0.planned_time_available) - state.ctx.now) / 3600e3) : '—'}</b></div>
+      <div><span>Home terminal</span><b>${esc(short(raw.home_terminal || 'KEN'))}</b></div>
+      <div><span>Operational group</span><select id="rGroup">${Object.entries(state.ctx.rules.operational_groups || {}).map(([k, v]) => `<option value="${k}" ${(c.group || d0.operational_group) === k ? 'selected' : ''}>${k} — ${esc(v)}</option>`).join('')}</select></div>
+    </div>
     <div class="notes-box">
       <div class="nb-head"><div><div class="p-label">Dispatcher notes · from the TMS driver record</div>
         <span class="muted small">${esc(raw.drivers.map((x) => x.name).join(' & '))} · ${esc(d0.operational_group || '')}</span></div>
@@ -622,12 +687,12 @@ function openRules(tid) {
           <option value="none" ${c.homeMode === 'none' ? 'selected' : ''}>Open — no fixed trip end</option></select></label>
         <div id="rHomeSet" style="display:${c.homeMode === 'set' ? 'block' : 'none'}">
           <label class="f"><span>Finish in</span><select id="rHome">${cities.map((x) => `<option value="${x.id}" ${(c.home || (raw.trip_end && raw.trip_end.city)) === x.id ? 'selected' : ''}>${esc(x.name)}, ${x.jur}</option>`).join('')}</select></label>
-          <label class="f"><span>By (ET)</span><input type="datetime-local" id="rHomeBy" value="${toLocal(homeBy)}"></label>
+          <label class="f"><span>By (AT)</span><input type="datetime-local" id="rHomeBy" value="${toLocal(homeBy)}"></label>
         </div>
         ${chk('rHomeHard', 'Deadline is a must', c.homeHard, 'Otherwise being late is charged as a penalty')}
       </section>
       <section><h4>Trip limits</h4>
-        <label class="f"><span>Driver available from (today, ET)</span><input type="time" id="rAvail" value="${c.availableFrom ? new Date(state.ctx.now + c.availableFrom * 3600e3 - 5 * 3600e3).toISOString().slice(11, 16) : ''}"><em>Leave empty if available now (${fmtT(0)})</em></label>
+        <label class="f"><span>Driver available from (today, AT)</span><input type="time" id="rAvail" value="${c.availableFrom ? new Date(state.ctx.now + c.availableFrom * 3600e3 - 4 * 3600e3).toISOString().slice(11, 16) : ''}"><em>Leave empty if available now (${fmtT(0)})</em></label>
         ${num_('rMaxDays', 'Max days out', c.maxDays, 'From now to the last delivery', 0.5)}
         ${num_('rMaxLoads', 'Max loads per plan', c.maxLoads, '1 to 3')}
         ${num_('rMaxStops', 'Max stops', c.maxStops, 'Pickups + deliveries')}
@@ -685,8 +750,10 @@ function openRules(tid) {
   $('#rSave').onclick = () => {
     const n = (id) => { const v = $(id).value; return v === '' ? undefined : +v; };
     const av = $('#rAvail').value;
-    const avH = av ? (+av.slice(0, 2) + +av.slice(3, 5) / 60) - 7 : undefined;   // demo day starts 07:00 ET
+    const avH = av ? (+av.slice(0, 2) + +av.slice(3, 5) / 60) - 7 : undefined;   // demo day starts 07:00 AT
+    const grp = $('#rGroup') ? $('#rGroup').value : undefined;
     const nc = {
+      group: grp && grp !== d0.operational_group ? grp : undefined,
       notes: $('#rNotes').value !== (d0.dispatch_note || '') ? $('#rNotes').value : undefined,
       availableFrom: avH && avH > 0 ? Math.round(avH * 100) / 100 : undefined,
       homeMode: $('#rHomeMode').value || undefined,
@@ -698,7 +765,7 @@ function openRules(tid) {
       excludeCommodities: [...document.querySelectorAll('.rComm:checked')].map((x) => x.value),
       avoid: [...document.querySelectorAll('.rAvoid:checked')].map((x) => x.value),
     };
-    if (nc.homeMode === 'set') { nc.home = $('#rHome').value; nc.homeBy = $('#rHomeBy').value ? $('#rHomeBy').value + ':00-05:00' : null; }
+    if (nc.homeMode === 'set') { nc.home = $('#rHome').value; nc.homeBy = $('#rHomeBy').value ? $('#rHomeBy').value + ':00-04:00' : null; }
     if ($('#rPassport').checked !== !!d0.credentials.passport) nc.passport = $('#rPassport').checked;
     if ($('#rFast').checked !== !!d0.credentials.fast_card) nc.fast = $('#rFast').checked;
     if (nc.maxLoads) nc.maxLoads = Math.max(1, Math.min(3, nc.maxLoads));
@@ -720,7 +787,8 @@ function fleetSteps() {
   const tasks = buildTasks().filter((t) => !t.done).length;
   return [
     { label: 'Read ELD & telematics', detail: `${ctx.trucks.length + sched} trucks · Motive, Samsara, Geotab`, ms: fmtMs(f.fleet || 0) },
-    { label: 'Pulled load boards', detail: `${ctx.loads.length} loads · DAT, Truckstop, 123Loadboard, Uber Freight`, ms: fmtMs(f.loads || 0) },
+    { label: 'Read TMS freight bills', detail: `${((ctx.raw.freight_bills || {}).freight_bills || []).length} FBs · ${ctx.loads.filter((l) => l.kind !== 'board').length} linehauls & pickups · pallets, temps, CAD rating`, ms: fmtMs(f.freight_bills || 0) },
+    { label: 'Pulled US load boards', detail: `${ctx.loads.filter((l) => l.kind === 'board').length} loads in USD · DAT, Truckstop, 123Loadboard, Uber Freight`, ms: fmtMs(f.loads || 0) },
     { label: 'Loaded routes, fuel & market rates', detail: `${Object.keys(ctx.routes).length.toLocaleString()} lanes · ${Object.keys(ctx.jur).length} states/provinces`, ms: fmtMs(Math.max(f.routes || 0, f.jurisdictions || 0, f.markets || 0)) },
     { label: 'Checked incidents', detail: `${state.recovery.length} breakdown`, ms: fmtMs(f.incidents || 0) },
     { label: 'Planned the trucks that need decisions', detail: `${ctx.trucks.filter((t) => !t.down).length} trucks · ${num(evals)} plans simulated · ${num(plans)} legal`, ms: fmtMs(state.runMs.plan) },
@@ -750,7 +818,7 @@ function buildTasks() {
       T.push({ id: `inc-${inc.id}`, trucks: [inc.truck], truck: inc.truck, sev: 'critical', icon: '🚨', kind: 'Breakdown', due: 0,
         head: `Broken down — load at risk`, fact: `${short(inc.city)} · ${inc.load.ref} due ${short(inc.load.destination)} ${fmtT(rc.dClose)}`,
         good: b ? `Best rescue ${money(b.total)}` : '',
-        why: `${inc.summary}. ${num(inc.load.weight_lb)} lb for ${inc.load.customer}. ${rc.options.filter((o) => o.onTime).length} on-time rescue options.`,
+        why: `${inc.summary}. ${inc.load.pallets} PLT ${inc.load.temp} for ${inc.load.customer}. ${rc.options.filter((o) => o.onTime).length} on-time rescue options.`,
         buttons: [{ label: 'Compare rescues', primary: true, fn: () => go('recovery', { inc: inc.id }) }] });
     } else {
       const fleet = a.kind === 'truck';
@@ -778,21 +846,40 @@ function buildTasks() {
       buttons: booked ? [{ label: 'View', fn: () => go('planner', { truck: t.id }) }]
         : [{ label: good ? 'Review' : 'Options', primary: true, fn: () => go('planner', { truck: t.id }) }, ...(good ? [{ label: 'Book best', fn: () => quickBook(t.id, 0) }] : [])] });
   }
-  const seen = new Set();
-  for (const [tid, r] of Object.entries(res)) {
-    const pl = r.top[0]; if (!pl || !pl.conflicts) continue;
-    for (const c of pl.conflicts) {
-      const k = [c.id, tid, c.truck].sort().join('|'); if (seen.has(k)) continue; seen.add(k);
-      const l = ctx.loadById[c.id];
-      const pA = r.top.find((p) => p.ids.includes(c.id)), pB = res[c.truck].top.find((p) => p.ids.includes(c.id));
-      if (!pA || !pB) continue;
-      const [w, lo] = pA.vsBase.gain >= pB.vsBase.gain ? [[tid, pA], [c.truck, pB]] : [[c.truck, pB], [tid, pA]];
-      T.push({ id: `conf-${k}`, trucks: [tid, c.truck], truck: `${w[0]} +1`, sev: l._pc < 12 ? 'medium' : 'low', icon: '⚖️', kind: 'Conflict', due: Math.max(0, l._pc),
-        done: !!state.saved.booked[c.id] || !!state.saved.bookedPlans[tid] || !!state.saved.bookedPlans[c.truck],
-        head: `Both want ${c.id} ${short(l.origin)} → ${short(l.destination)}`, fact: `${w[0]} +${money(w[1].vsBase.gain)} · ${lo[0]} +${money(lo[1].vsBase.gain)}`, good: '',
-        why: `Only one truck can take it; the other is re-planned after booking.`,
-        buttons: [{ label: `Give to ${w[0]}`, primary: true, fn: () => quickBook(w[0], res[w[0]].top.indexOf(w[1])) }, { label: lo[0], fn: () => quickBook(lo[0], res[lo[0]].top.indexOf(lo[1])) }] });
-    }
+  // own freight at terminals / shippers that isn't on a booked trip yet
+  const bookedIds = new Set(Object.values(state.saved.bookedPlans).flatMap((b) => b.ids));
+  const inPlans = {};
+  for (const [tid, r] of Object.entries(res)) for (const pl of r.top) for (const id of pl.ids) (inPlans[id] ||= new Set()).add(tid);
+  const own = ctx.loads.filter((l) => (l.kind === 'linehaul' || l.kind === 'customer') && !bookedIds.has(l.id));
+  const terms = ctx.raw.locations.terminals || {};
+  const buckets = {};
+  for (const l of own) { const k = l.status === 'DOCKED' ? l.origin : 'PICKUPS'; (buckets[k] ||= []).push(l); }
+  for (const [k, ls] of Object.entries(buckets)) {
+    const pal = ls.reduce((x, l) => x + l.pallets, 0);
+    const due = Math.min(...ls.map((l) => l._pc));
+    const trucks = [...new Set(ls.flatMap((l) => [...(inPlans[l.id] || [])]))];
+    const groups = [...new Set(ls.map((l) => l.temp_group))].join(', ');
+    const dockedK = k !== 'PICKUPS';
+    T.push({ id: `dock-${k}`, trucks, truck: dockedK ? short(k) : 'Shippers', sev: due < 6 ? 'high' : due < 24 ? 'medium' : 'low', icon: '📦', kind: dockedK ? 'Docked freight' : 'Pickups waiting', due: Math.max(0, due),
+      dueLabel: 'first pickup closes', done: false,
+      head: dockedK ? `${pal} PLT docked at ${short(k)} — not on a trip` : `${ls.length} customer pickups (${pal} PLT) — not on a trip`,
+      fact: dockedK ? `${ls.length} linehauls · ${groups} · to ${[...new Set(ls.map((l) => short(l.destination)))].join(', ')}` : [...new Set(ls.map((l) => short(l.origin)))].join(', '),
+      good: trucks.length ? `fits ${trucks.slice(0, 3).join(', ')}` : 'no truck fits',
+      why: ls.map((l) => `${l.id} ${short(l.origin)} → ${short(l.destination)} (${l.pallets} PLT ${l.temp})`).join('; '),
+      buttons: [{ label: 'Freight', primary: true, fn: () => { state.ff = { tab: 'own', origin: dockedK ? k : null }; go('boards'); } }] });
+  }
+  const bestOf = {};
+  for (const [tid, r] of Object.entries(res)) if (r.top[0]) for (const id of r.top[0].ids) (bestOf[id] ||= []).push([tid, r.top[0]]);
+  for (const [id, arr] of Object.entries(bestOf)) {
+    if (arr.length < 2) continue;
+    const l = ctx.loadById[id];
+    arr.sort((a, b) => b[1].vsBase.gain - a[1].vsBase.gain);
+    const [w, lo] = arr;
+    T.push({ id: `conf-${id}`, trucks: arr.map((x) => x[0]), truck: `${w[0]} +${arr.length - 1}`, sev: l._pc < 12 ? 'medium' : 'low', icon: '⚖️', kind: 'Conflict', due: Math.max(0, l._pc),
+      done: !!state.saved.booked[id] || arr.some((x) => state.saved.bookedPlans[x[0]]),
+      head: `${arr.length} trucks' best plan uses ${id}`, fact: `${short(l.origin)} → ${short(l.destination)} · ${arr.map((x) => `${x[0]} +${money(x[1].vsBase.gain)}`).join(' · ')}`, good: '',
+      why: 'Only one truck can take it; the others are re-planned after booking.',
+      buttons: [{ label: `Give to ${w[0]}`, primary: true, fn: () => quickBook(w[0], 0) }, { label: lo[0], fn: () => quickBook(lo[0], 0) }] });
   }
   for (const t of ctx.trucks) {
     if (t.down) continue;
@@ -823,6 +910,19 @@ function planName0(tid, pl) { const keep = state.truckId; state.truckId = tid; c
 function markDone(id) { state.saved.tasksDone[id] = true; persist(); renderFleet(); renderView(); }
 function quickBook(tid, idx) { const r = state.res[tid]; const pl = r.top[idx >= 0 ? idx : 0]; if (!pl) return; state.truckId = tid; confirmBook(r, pl); }
 
+function statusStrip() {
+  const ctx = state.ctx, codes = ['AVAIL', 'ASSGN', 'DEPSHIP', 'ARRSHIP', 'ARRCONS', 'DEPCONS', 'UNAVAIL'];
+  const n = Object.fromEntries(codes.map((c) => [c, 0]));
+  for (const t of ctx.trucks) n[tmsStatus(t)] = (n[tmsStatus(t)] || 0) + 1;
+  for (const x of ctx.raw.fleet.on_schedule || []) n[x.tms_status] = (n[x.tms_status] || 0) + 1;
+  const fb = (ctx.raw.freight_bills || {}).freight_bills || [];
+  const bookedIds = new Set(Object.values(state.saved.bookedPlans).flatMap((b) => b.ids));
+  const planned = new Set(ctx.loads.filter((l) => bookedIds.has(l.id)).flatMap((l) => l.fbs || []));
+  const dk = fb.filter((f) => f.status === 'DOCKED' && !planned.has(f.id)), av = fb.filter((f) => f.status === 'AVAIL' && !planned.has(f.id));
+  return `<div class="card sstrip"><div class="ss-g"><span class="ss-t">Power units</span>${codes.map((c) => `<span class="ss-i">${statusPill(c)}<b>${n[c] || 0}</b></span>`).join('')}</div>
+    <div class="ss-g"><span class="ss-t">Freight bills</span><span class="ss-i">${statusPill('DOCKED')}<b>${dk.length}</b><em>${dk.reduce((x, f) => x + f.pallets, 0)} PLT</em></span>
+    <span class="ss-i">${statusPill('AVAIL')}<b>${av.length}</b><em>at shippers</em></span>${planned.size ? `<span class="ss-i">${statusPill('PLANNED')}<b>${planned.size}</b></span>` : ''}</div></div>`;
+}
 const GROUPS = [['Act now', (t) => t.sev === 'critical' || t.sev === 'high'], ['Today', (t) => t.sev === 'medium'], ['Watch', (t) => t.sev === 'low']];
 function renderDashboard() {
   const tasks = buildTasks(), open = tasks.filter((t) => !t.done), done = tasks.filter((t) => t.done);
@@ -837,7 +937,7 @@ function renderDashboard() {
     const due = t.done ? '<span class="pill done">Done</span>' : t.sev === 'critical' ? '<span class="pill crit">Now</span>'
       : t.due !== null && t.due !== undefined ? `<span class="pill ${t.due < 3 ? 'soon' : ''}">${t.dueLabel ? esc(t.dueLabel) + ' ' : ''}${fmtIn(t.due).replace('in ', '')}</span>` : '<span class="pill">—</span>';
     return `<div class="trow ${t.sev} ${t.done ? 'done' : ''}" title="${esc(t.why || '')}">
-      <span class="tr-ic">${t.icon}</span><span class="tr-truck">${esc(t.truck)}</span>
+      <span class="tr-ic">${t.icon}</span><span class="tr-truck">${esc(t.truck)}${t.trucks && t.trucks.length === 1 && state.ctx.trucks.find((x) => x.id === t.trucks[0]) ? '<br>' + statusPill(tmsStatus(state.ctx.trucks.find((x) => x.id === t.trucks[0]))) : ''}</span>
       <span class="tr-main"><b>${esc(t.head)}</b><em>${esc(t.fact)}</em></span>
       <span class="tr-good">${esc(t.good || '')}</span>${due}<span class="tr-act">${btns}</span></div>`;
   };
@@ -849,8 +949,9 @@ function renderDashboard() {
       <div class="kpi"><span>Empty miles at risk</span><b>${num(emptyMi)}</b></div>
       <div class="kpi"><span>Profit at stake</span><b>+${money(atStake)}</b></div>
     </div>
+    ${statusStrip()}
     <div class="dash">
-      <div class="card tasks"><div class="card-h"><h3>Tasks</h3><span class="muted">${fmtT(0)} ET · hover a row for details</span></div>
+      <div class="card tasks"><div class="card-h"><h3>Tasks</h3><span class="muted">${fmtT(0)} AT · hover a row for details</span></div>
         ${groups || '<p class="muted">All caught up.</p>'}
         ${done.length ? `<details class="done-list"><summary>Done (${done.length})</summary>${done.map(row).join('')}</details>` : ''}</div>
       <div class="dash-side">
@@ -925,8 +1026,8 @@ function renderRecovery() {
       <div class="inc-load">
         <div><span>Load</span><b>${esc(L0.ref)} → ${esc(short(L0.destination))}</b></div>
         <div><span>Deadline</span><b>${fmtT(rc.dClose)}</b></div>
-        <div><span>Revenue</span><b>${money(L0.revenue_usd)}</b></div>
-        <div><span>If late / missed</span><b class="neg">−${money(L0.late_penalty_usd)} / −${money(L0.missed_penalty_usd)}</b></div>
+        <div><span>Revenue</span><b>${money(L0.revenue)}</b></div>
+        <div><span>If late / missed</span><b class="neg">−${money(L0.late_penalty)} / −${money(L0.missed_penalty)}</b></div>
       </div>
     </div>
     ${a ? `<div class="assigned-bar"><span>✓ Assigned <b>${esc(a.kind === 'truck' ? a.id : 'power-only truck')}</b> · at trailer ${fmtT(a.atTrailer)} · arrives ${fmtT(a.delivered)} · ${money(a.total)}</span>

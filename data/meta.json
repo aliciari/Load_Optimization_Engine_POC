@@ -1,58 +1,60 @@
 {
- "dataset": "Northway Freight Lines \u2014 Monday morning, 30 Nov 2026",
- "demo_now": "2026-11-30T07:00:00-05:00",
- "timezone_note": "All times Eastern (ET)",
+ "dataset": "Fundy Cold Freight \u2014 Monday morning, 30 Nov 2026",
+ "demo_now": "2026-11-30T07:00:00-04:00",
+ "timezone": "America/Halifax",
+ "timezone_note": "All times Atlantic (AT)",
  "fx_cad_usd": 0.72,
- "generated_by": "tools/generate_data.py (seed 42)",
+ "base_currency": "CAD",
+ "generated_by": "tools/generate_maritime.py (seed 11)",
  "sources": [
   {
-   "feed": "ELD / telematics",
-   "provider": "Motive \u00b7 Samsara \u00b7 Geotab (simulated)",
-   "file": "fleet.json",
-   "what": "truck position, freight on board, HOS clocks, credentials",
-   "as_of": "2026-11-30T06:54:00-05:00"
+   "feed": "TMS",
+   "provider": "Trimble TruckMate-style export (simulated)",
+   "file": "freight_bills.json",
+   "what": "customer freight bills: pallets, temperature, rating, status",
+   "as_of": "2026-11-30T06:48:00-04:00"
   },
   {
    "feed": "Incidents",
    "provider": "Telematics fault alerts + driver calls (simulated)",
    "file": "incidents.json",
    "what": "breakdowns, load at risk, repair and power-only quotes",
-   "as_of": "2026-11-30T06:42:00-05:00"
+   "as_of": "2026-11-30T06:36:00-04:00"
+  },
+  {
+   "feed": "ELD / telematics",
+   "provider": "Samsara \u00b7 Geotab \u00b7 Motive (simulated)",
+   "file": "fleet.json",
+   "what": "positions, HOS clocks, reefer status, freight on board",
+   "as_of": "2026-11-30T06:54:00-04:00"
   },
   {
    "feed": "Load boards",
    "provider": "DAT \u00b7 Truckstop \u00b7 123Loadboard \u00b7 Uber Freight (simulated)",
    "file": "loads.json",
-   "what": "posted loads, rates, windows, broker credit & days-to-pay",
-   "as_of": "2026-11-30T06:57:00-05:00"
+   "what": "US loads in USD: backhauls into Canada, US domestic",
+   "as_of": "2026-11-30T06:57:00-04:00"
   },
   {
    "feed": "Routing",
    "provider": "PC*MILER-style practical miles (simulated)",
    "file": "routes.json",
    "what": "miles by state/province, border crossing, path",
-   "as_of": "2026-11-29T07:00:00-05:00"
+   "as_of": "2026-11-29T07:00:00-04:00"
   },
   {
    "feed": "Fuel & taxes",
-   "provider": "EIA / NRCan retail diesel, IFTA rate matrix (simulated)",
+   "provider": "NRCan / EIA diesel, IFTA rate matrix (simulated)",
    "file": "jurisdictions.json",
-   "what": "diesel price, IFTA fuel tax, tolls, weight-distance taxes",
-   "as_of": "2026-11-30T06:00:00-05:00"
+   "what": "diesel price, IFTA fuel tax, tolls",
+   "as_of": "2026-11-30T06:00:00-04:00"
   },
   {
    "feed": "Market rates",
-   "provider": "DAT RateView / Hot Market Maps (simulated)",
+   "provider": "DAT RateView / Loadlink index (simulated)",
    "file": "markets.json",
-   "what": "outbound rates, load-to-truck ratio, hours to next load, 7-day trend",
-   "as_of": "2026-11-30T06:30:00-05:00"
-  },
-  {
-   "feed": "Rules",
-   "provider": "FMCSA HOS \u00b7 Canada SOR/2005-313 \u00b7 CBSA/CBP \u00b7 IFTA",
-   "file": "rules.json",
-   "what": "hours of service, border, cabotage",
-   "as_of": "static"
+   "what": "outbound rates, load-to-truck ratio, hours to next load",
+   "as_of": "2026-11-30T06:30:00-04:00"
   }
  ]
 }

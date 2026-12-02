@@ -50,5 +50,51 @@
  },
  "ifta": {
   "note": "Fuel tax is owed to each jurisdiction by miles driven there, not by where fuel is bought."
+ },
+ "temperature": {
+  "classes": [
+   "FROZEN-10",
+   "FROZEN-5",
+   "FRESH28",
+   "FRESH32",
+   "FRESH34",
+   "DRY"
+  ],
+  "groups": {
+   "FROZEN-10": "FROZEN",
+   "FROZEN-5": "FROZEN",
+   "FRESH28": "CHILL",
+   "FRESH32": "COOL",
+   "FRESH34": "COOL",
+   "DRY": "COOL"
+  },
+  "setpoint_f": {
+   "FROZEN-10": -10,
+   "FROZEN-5": -5,
+   "FRESH28": 28,
+   "FRESH32": 32,
+   "FRESH34": 34,
+   "DRY": null
+  },
+  "note": "One temperature group per reefer zone. Frozen classes share a zone at the colder setpoint; DRY rides with cool freight. Dry vans carry DRY only."
+ },
+ "tms_status_codes": {
+  "AVAIL": "Available",
+  "ASSGN": "Assigned to a trip",
+  "PLANNED": "Planned, not dispatched",
+  "DEPSHIP": "Departed shipper \u2014 loaded, en route",
+  "ARRSHIP": "Arrived at shipper \u2014 loading",
+  "ARRCONS": "Arrived at consignee \u2014 unloading",
+  "DEPCONS": "Departed consignee \u2014 empty",
+  "UNAVAIL": "Unavailable (shop, home time, breakdown)",
+  "DOCKED": "Freight docked at a terminal",
+  "COMPLETE": "Delivered",
+  "POSTED": "Posted on a load board"
+ },
+ "operational_groups": {
+  "S-LH-USA": "Long haul, Canada and US",
+  "LH-CAN": "Long haul, Canada only (no border)",
+  "P&D": "Pickup & delivery \u2014 local, home nightly",
+  "Dedicated": "Dedicated customer lanes"
  }
 }

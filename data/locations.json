@@ -1,540 +1,84 @@
 {
  "locations": {
-  "JAX": {
-   "id": "JAX",
-   "name": "Jacksonville",
-   "jur": "FL",
-   "lat": 30.332,
-   "lon": -81.656,
+  "KEN": {
+   "id": "KEN",
+   "name": "Kentville",
+   "jur": "NS",
+   "lat": 45.077,
+   "lon": -64.496,
+   "country": "CA"
+  },
+  "TRU": {
+   "id": "TRU",
+   "name": "Truro",
+   "jur": "NS",
+   "lat": 45.365,
+   "lon": -63.28,
+   "country": "CA"
+  },
+  "CHA": {
+   "id": "CHA",
+   "name": "Charlottetown",
+   "jur": "PE",
+   "lat": 46.238,
+   "lon": -63.131,
+   "country": "CA"
+  },
+  "SYD": {
+   "id": "SYD",
+   "name": "Sydney",
+   "jur": "NS",
+   "lat": 46.136,
+   "lon": -60.194,
+   "country": "CA"
+  },
+  "EDM": {
+   "id": "EDM",
+   "name": "Edmundston",
+   "jur": "NB",
+   "lat": 47.373,
+   "lon": -68.325,
+   "country": "CA"
+  },
+  "SHY": {
+   "id": "SHY",
+   "name": "Saint-Hyacinthe",
+   "jur": "QC",
+   "lat": 45.63,
+   "lon": -72.957,
+   "country": "CA"
+  },
+  "BEL": {
+   "id": "BEL",
+   "name": "Belleville",
+   "jur": "ON",
+   "lat": 44.163,
+   "lon": -77.383,
+   "country": "CA"
+  },
+  "SAC": {
+   "id": "SAC",
+   "name": "Saco",
+   "jur": "ME",
+   "lat": 43.501,
+   "lon": -70.443,
    "country": "US"
   },
-  "ORL": {
-   "id": "ORL",
-   "name": "Orlando",
-   "jur": "FL",
-   "lat": 28.538,
-   "lon": -81.379,
-   "country": "US"
-  },
-  "MIA": {
-   "id": "MIA",
-   "name": "Miami",
-   "jur": "FL",
-   "lat": 25.762,
-   "lon": -80.192,
-   "country": "US"
-  },
-  "TPA": {
-   "id": "TPA",
-   "name": "Tampa",
-   "jur": "FL",
-   "lat": 27.951,
-   "lon": -82.457,
-   "country": "US"
-  },
-  "SAV": {
-   "id": "SAV",
-   "name": "Savannah",
-   "jur": "GA",
-   "lat": 32.081,
-   "lon": -81.091,
-   "country": "US"
-  },
-  "ATL": {
-   "id": "ATL",
-   "name": "Atlanta (Forest Park)",
-   "jur": "GA",
-   "lat": 33.622,
-   "lon": -84.369,
-   "country": "US"
-  },
-  "CLT": {
-   "id": "CLT",
-   "name": "Charlotte",
-   "jur": "NC",
-   "lat": 35.227,
-   "lon": -80.843,
-   "country": "US"
-  },
-  "RDU": {
-   "id": "RDU",
-   "name": "Raleigh",
-   "jur": "NC",
-   "lat": 35.78,
-   "lon": -78.639,
-   "country": "US"
-  },
-  "BNA": {
-   "id": "BNA",
-   "name": "Nashville",
-   "jur": "TN",
-   "lat": 36.163,
-   "lon": -86.781,
-   "country": "US"
-  },
-  "MEM": {
-   "id": "MEM",
-   "name": "Memphis",
-   "jur": "TN",
-   "lat": 35.15,
-   "lon": -90.049,
-   "country": "US"
-  },
-  "KNX": {
-   "id": "KNX",
-   "name": "Knoxville",
-   "jur": "TN",
-   "lat": 35.961,
-   "lon": -83.921,
-   "country": "US"
-  },
-  "BHM": {
-   "id": "BHM",
-   "name": "Birmingham",
-   "jur": "AL",
-   "lat": 33.519,
-   "lon": -86.81,
-   "country": "US"
-  },
-  "MSY": {
-   "id": "MSY",
-   "name": "New Orleans",
-   "jur": "LA",
-   "lat": 29.951,
-   "lon": -90.072,
-   "country": "US"
-  },
-  "HOU": {
-   "id": "HOU",
-   "name": "Houston",
-   "jur": "TX",
-   "lat": 29.76,
-   "lon": -95.37,
-   "country": "US"
-  },
-  "DFW": {
-   "id": "DFW",
-   "name": "Dallas",
-   "jur": "TX",
-   "lat": 32.777,
-   "lon": -96.797,
-   "country": "US"
-  },
-  "SAT": {
-   "id": "SAT",
-   "name": "San Antonio",
-   "jur": "TX",
-   "lat": 29.424,
-   "lon": -98.494,
-   "country": "US"
-  },
-  "ELP": {
-   "id": "ELP",
-   "name": "El Paso",
-   "jur": "TX",
-   "lat": 31.762,
-   "lon": -106.485,
-   "country": "US"
-  },
-  "LRD": {
-   "id": "LRD",
-   "name": "Laredo",
-   "jur": "TX",
-   "lat": 27.531,
-   "lon": -99.48,
-   "country": "US"
-  },
-  "LIT": {
-   "id": "LIT",
-   "name": "Little Rock",
-   "jur": "AR",
-   "lat": 34.746,
-   "lon": -92.29,
-   "country": "US"
-  },
-  "OKC": {
-   "id": "OKC",
-   "name": "Oklahoma City",
-   "jur": "OK",
-   "lat": 35.468,
-   "lon": -97.516,
-   "country": "US"
-  },
-  "MKC": {
-   "id": "MKC",
-   "name": "Kansas City",
-   "jur": "MO",
-   "lat": 39.1,
-   "lon": -94.579,
-   "country": "US"
-  },
-  "STL": {
-   "id": "STL",
-   "name": "St. Louis",
-   "jur": "MO",
-   "lat": 38.627,
-   "lon": -90.199,
-   "country": "US"
-  },
-  "CHI": {
-   "id": "CHI",
-   "name": "Chicago (Joliet)",
-   "jur": "IL",
-   "lat": 41.525,
-   "lon": -88.082,
-   "country": "US"
-  },
-  "IND": {
-   "id": "IND",
-   "name": "Indianapolis",
-   "jur": "IN",
-   "lat": 39.768,
-   "lon": -86.158,
-   "country": "US"
-  },
-  "CMH": {
-   "id": "CMH",
-   "name": "Columbus",
-   "jur": "OH",
-   "lat": 39.961,
-   "lon": -82.999,
-   "country": "US"
-  },
-  "CLE": {
-   "id": "CLE",
-   "name": "Cleveland",
-   "jur": "OH",
-   "lat": 41.499,
-   "lon": -81.694,
-   "country": "US"
-  },
-  "DET": {
-   "id": "DET",
-   "name": "Detroit",
-   "jur": "MI",
-   "lat": 42.331,
-   "lon": -83.046,
-   "country": "US"
-  },
-  "PIT": {
-   "id": "PIT",
-   "name": "Pittsburgh",
-   "jur": "PA",
-   "lat": 40.441,
-   "lon": -79.996,
-   "country": "US"
-  },
-  "HAR": {
-   "id": "HAR",
-   "name": "Harrisburg",
-   "jur": "PA",
-   "lat": 40.274,
-   "lon": -76.884,
-   "country": "US"
-  },
-  "PHL": {
-   "id": "PHL",
-   "name": "Philadelphia",
-   "jur": "PA",
-   "lat": 39.953,
-   "lon": -75.165,
-   "country": "US"
-  },
-  "EWR": {
-   "id": "EWR",
-   "name": "Newark",
-   "jur": "NJ",
-   "lat": 40.736,
-   "lon": -74.172,
-   "country": "US"
-  },
-  "BOS": {
-   "id": "BOS",
-   "name": "Boston (Chelsea)",
+  "TAU": {
+   "id": "TAU",
+   "name": "Taunton",
    "jur": "MA",
-   "lat": 42.392,
-   "lon": -71.033,
+   "lat": 41.9,
+   "lon": -71.09,
    "country": "US"
   },
-  "HFD": {
-   "id": "HFD",
-   "name": "Hartford",
-   "jur": "CT",
-   "lat": 41.764,
-   "lon": -72.685,
+  "MOO": {
+   "id": "MOO",
+   "name": "Moosic",
+   "jur": "PA",
+   "lat": 41.353,
+   "lon": -75.738,
    "country": "US"
-  },
-  "ALB": {
-   "id": "ALB",
-   "name": "Albany",
-   "jur": "NY",
-   "lat": 42.653,
-   "lon": -73.756,
-   "country": "US"
-  },
-  "BUF": {
-   "id": "BUF",
-   "name": "Buffalo",
-   "jur": "NY",
-   "lat": 42.886,
-   "lon": -78.878,
-   "country": "US"
-  },
-  "SYR": {
-   "id": "SYR",
-   "name": "Syracuse",
-   "jur": "NY",
-   "lat": 43.049,
-   "lon": -76.147,
-   "country": "US"
-  },
-  "PWM": {
-   "id": "PWM",
-   "name": "Portland",
-   "jur": "ME",
-   "lat": 43.661,
-   "lon": -70.255,
-   "country": "US"
-  },
-  "BGR": {
-   "id": "BGR",
-   "name": "Bangor",
-   "jur": "ME",
-   "lat": 44.801,
-   "lon": -68.778,
-   "country": "US"
-  },
-  "MSP": {
-   "id": "MSP",
-   "name": "Minneapolis",
-   "jur": "MN",
-   "lat": 44.978,
-   "lon": -93.265,
-   "country": "US"
-  },
-  "MKE": {
-   "id": "MKE",
-   "name": "Milwaukee",
-   "jur": "WI",
-   "lat": 43.039,
-   "lon": -87.906,
-   "country": "US"
-  },
-  "OMA": {
-   "id": "OMA",
-   "name": "Omaha",
-   "jur": "NE",
-   "lat": 41.257,
-   "lon": -95.935,
-   "country": "US"
-  },
-  "DEN": {
-   "id": "DEN",
-   "name": "Denver",
-   "jur": "CO",
-   "lat": 39.739,
-   "lon": -104.99,
-   "country": "US"
-  },
-  "SLC": {
-   "id": "SLC",
-   "name": "Salt Lake City",
-   "jur": "UT",
-   "lat": 40.761,
-   "lon": -111.891,
-   "country": "US"
-  },
-  "BOI": {
-   "id": "BOI",
-   "name": "Boise",
-   "jur": "ID",
-   "lat": 43.615,
-   "lon": -116.202,
-   "country": "US"
-  },
-  "PHX": {
-   "id": "PHX",
-   "name": "Phoenix",
-   "jur": "AZ",
-   "lat": 33.448,
-   "lon": -112.074,
-   "country": "US"
-  },
-  "LAS": {
-   "id": "LAS",
-   "name": "Las Vegas",
-   "jur": "NV",
-   "lat": 36.17,
-   "lon": -115.14,
-   "country": "US"
-  },
-  "LAX": {
-   "id": "LAX",
-   "name": "Los Angeles",
-   "jur": "CA",
-   "lat": 34.052,
-   "lon": -118.244,
-   "country": "US"
-  },
-  "ONT": {
-   "id": "ONT",
-   "name": "Ontario",
-   "jur": "CA",
-   "lat": 34.063,
-   "lon": -117.651,
-   "country": "US"
-  },
-  "FAT": {
-   "id": "FAT",
-   "name": "Fresno",
-   "jur": "CA",
-   "lat": 36.738,
-   "lon": -119.787,
-   "country": "US"
-  },
-  "SCK": {
-   "id": "SCK",
-   "name": "Stockton",
-   "jur": "CA",
-   "lat": 37.958,
-   "lon": -121.291,
-   "country": "US"
-  },
-  "PDX": {
-   "id": "PDX",
-   "name": "Portland",
-   "jur": "OR",
-   "lat": 45.505,
-   "lon": -122.675,
-   "country": "US"
-  },
-  "SEA": {
-   "id": "SEA",
-   "name": "Seattle",
-   "jur": "WA",
-   "lat": 47.606,
-   "lon": -122.332,
-   "country": "US"
-  },
-  "KNT": {
-   "id": "KNT",
-   "name": "Kent",
-   "jur": "WA",
-   "lat": 47.381,
-   "lon": -122.235,
-   "country": "US"
-  },
-  "TAC": {
-   "id": "TAC",
-   "name": "Tacoma",
-   "jur": "WA",
-   "lat": 47.253,
-   "lon": -122.444,
-   "country": "US"
-  },
-  "GEG": {
-   "id": "GEG",
-   "name": "Spokane",
-   "jur": "WA",
-   "lat": 47.659,
-   "lon": -117.426,
-   "country": "US"
-  },
-  "BLI": {
-   "id": "BLI",
-   "name": "Blaine",
-   "jur": "WA",
-   "lat": 48.994,
-   "lon": -122.747,
-   "country": "US"
-  },
-  "BIL": {
-   "id": "BIL",
-   "name": "Billings",
-   "jur": "MT",
-   "lat": 45.783,
-   "lon": -108.501,
-   "country": "US"
-  },
-  "FAR": {
-   "id": "FAR",
-   "name": "Fargo",
-   "jur": "ND",
-   "lat": 46.877,
-   "lon": -96.79,
-   "country": "US"
-  },
-  "YVR": {
-   "id": "YVR",
-   "name": "Surrey",
-   "jur": "BC",
-   "lat": 49.104,
-   "lon": -122.801,
-   "country": "CA"
-  },
-  "YYC": {
-   "id": "YYC",
-   "name": "Calgary",
-   "jur": "AB",
-   "lat": 51.045,
-   "lon": -114.072,
-   "country": "CA"
-  },
-  "YEG": {
-   "id": "YEG",
-   "name": "Edmonton",
-   "jur": "AB",
-   "lat": 53.546,
-   "lon": -113.494,
-   "country": "CA"
-  },
-  "YWG": {
-   "id": "YWG",
-   "name": "Winnipeg",
-   "jur": "MB",
-   "lat": 49.895,
-   "lon": -97.138,
-   "country": "CA"
-  },
-  "YYZ": {
-   "id": "YYZ",
-   "name": "Toronto (Mississauga)",
-   "jur": "ON",
-   "lat": 43.589,
-   "lon": -79.644,
-   "country": "CA"
-  },
-  "YXU": {
-   "id": "YXU",
-   "name": "London",
-   "jur": "ON",
-   "lat": 42.984,
-   "lon": -81.246,
-   "country": "CA"
-  },
-  "YQG": {
-   "id": "YQG",
-   "name": "Windsor",
-   "jur": "ON",
-   "lat": 42.315,
-   "lon": -83.036,
-   "country": "CA"
-  },
-  "YUL": {
-   "id": "YUL",
-   "name": "Montreal",
-   "jur": "QC",
-   "lat": 45.501,
-   "lon": -73.567,
-   "country": "CA"
-  },
-  "YQB": {
-   "id": "YQB",
-   "name": "Quebec City",
-   "jur": "QC",
-   "lat": 46.813,
-   "lon": -71.208,
-   "country": "CA"
   },
   "YQM": {
    "id": "YQM",
@@ -567,6 +111,198 @@
    "lat": 45.964,
    "lon": -66.643,
    "country": "CA"
+  },
+  "YUL": {
+   "id": "YUL",
+   "name": "Montreal",
+   "jur": "QC",
+   "lat": 45.501,
+   "lon": -73.567,
+   "country": "CA"
+  },
+  "YQB": {
+   "id": "YQB",
+   "name": "Quebec City",
+   "jur": "QC",
+   "lat": 46.813,
+   "lon": -71.208,
+   "country": "CA"
+  },
+  "YYZ": {
+   "id": "YYZ",
+   "name": "Mississauga",
+   "jur": "ON",
+   "lat": 43.589,
+   "lon": -79.644,
+   "country": "CA"
+  },
+  "YXU": {
+   "id": "YXU",
+   "name": "London",
+   "jur": "ON",
+   "lat": 42.984,
+   "lon": -81.246,
+   "country": "CA"
+  },
+  "YQG": {
+   "id": "YQG",
+   "name": "Windsor",
+   "jur": "ON",
+   "lat": 42.315,
+   "lon": -83.036,
+   "country": "CA"
+  },
+  "BOS": {
+   "id": "BOS",
+   "name": "Chelsea",
+   "jur": "MA",
+   "lat": 42.392,
+   "lon": -71.033,
+   "country": "US"
+  },
+  "PWM": {
+   "id": "PWM",
+   "name": "Portland",
+   "jur": "ME",
+   "lat": 43.661,
+   "lon": -70.255,
+   "country": "US"
+  },
+  "BGR": {
+   "id": "BGR",
+   "name": "Bangor",
+   "jur": "ME",
+   "lat": 44.801,
+   "lon": -68.778,
+   "country": "US"
+  },
+  "HFD": {
+   "id": "HFD",
+   "name": "Hartford",
+   "jur": "CT",
+   "lat": 41.764,
+   "lon": -72.685,
+   "country": "US"
+  },
+  "ALB": {
+   "id": "ALB",
+   "name": "Albany",
+   "jur": "NY",
+   "lat": 42.653,
+   "lon": -73.756,
+   "country": "US"
+  },
+  "SYR": {
+   "id": "SYR",
+   "name": "Syracuse",
+   "jur": "NY",
+   "lat": 43.049,
+   "lon": -76.147,
+   "country": "US"
+  },
+  "BUF": {
+   "id": "BUF",
+   "name": "Buffalo",
+   "jur": "NY",
+   "lat": 42.886,
+   "lon": -78.878,
+   "country": "US"
+  },
+  "EWR": {
+   "id": "EWR",
+   "name": "Newark",
+   "jur": "NJ",
+   "lat": 40.736,
+   "lon": -74.172,
+   "country": "US"
+  },
+  "PHL": {
+   "id": "PHL",
+   "name": "Philadelphia",
+   "jur": "PA",
+   "lat": 39.953,
+   "lon": -75.165,
+   "country": "US"
+  },
+  "HAR": {
+   "id": "HAR",
+   "name": "Harrisburg",
+   "jur": "PA",
+   "lat": 40.274,
+   "lon": -76.884,
+   "country": "US"
+  },
+  "PIT": {
+   "id": "PIT",
+   "name": "Pittsburgh",
+   "jur": "PA",
+   "lat": 40.441,
+   "lon": -79.996,
+   "country": "US"
+  },
+  "CLE": {
+   "id": "CLE",
+   "name": "Cleveland",
+   "jur": "OH",
+   "lat": 41.499,
+   "lon": -81.694,
+   "country": "US"
+  },
+  "CMH": {
+   "id": "CMH",
+   "name": "Columbus",
+   "jur": "OH",
+   "lat": 39.961,
+   "lon": -82.999,
+   "country": "US"
+  },
+  "DET": {
+   "id": "DET",
+   "name": "Detroit",
+   "jur": "MI",
+   "lat": 42.331,
+   "lon": -83.046,
+   "country": "US"
+  },
+  "CHI": {
+   "id": "CHI",
+   "name": "Chicago (Joliet)",
+   "jur": "IL",
+   "lat": 41.525,
+   "lon": -88.082,
+   "country": "US"
+  },
+  "IND": {
+   "id": "IND",
+   "name": "Indianapolis",
+   "jur": "IN",
+   "lat": 39.768,
+   "lon": -86.158,
+   "country": "US"
+  },
+  "CLT": {
+   "id": "CLT",
+   "name": "Charlotte",
+   "jur": "NC",
+   "lat": 35.227,
+   "lon": -80.843,
+   "country": "US"
+  },
+  "RDU": {
+   "id": "RDU",
+   "name": "Raleigh",
+   "jur": "NC",
+   "lat": 35.78,
+   "lon": -78.639,
+   "country": "US"
+  },
+  "ATL": {
+   "id": "ATL",
+   "name": "Atlanta (Forest Park)",
+   "jur": "GA",
+   "lat": 33.622,
+   "lon": -84.369,
+   "country": "US"
   }
  },
  "crossings": {
@@ -633,5 +369,11 @@
    "wait_h": 0.6,
    "toll_usd": 0
   }
+ },
+ "terminals": {
+  "KEN": "Kentville terminal (home)",
+  "YQM": "Moncton terminal",
+  "YYZ": "Mississauga terminal",
+  "YUL": "Montreal terminal"
  }
 }

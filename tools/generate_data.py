@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """
+LEGACY: the original US demo dataset. The current demo uses tools/generate_maritime.py (Maritime reefer carrier).
+Running this file overwrites /data with the old US data. Its routing/fuel/market functions are reused by generate_maritime.py.
+
 Generates the demo dataset in /data.
 
 Everything here is SIMULATED but built to behave like the real feeds:
