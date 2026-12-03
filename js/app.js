@@ -1,17 +1,17 @@
 // Load Scenario Planner — dispatcher screen
 import { buildContext, planFleet, planRecovery, money, REASONS, route } from './engine.js';
 
-const FILES = ['meta', 'rules', 'locations', 'jurisdictions', 'markets', 'fleet', 'loads', 'routes', 'incidents', 'freight_bills'];
+const FILES = ['meta', 'rules', 'locations', 'jurisdictions', 'markets', 'fleet', 'loads', 'routes', 'incidents', 'freight_bills', 'deliveries'];
 const LS_KEY = 'lsp-demo-state-v1';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const state = {
-  raw: null, ctx: null, res: null, truckId: 'T-101', planIdx: 0, openReason: null, tab: 'route', view: 'dashboard', incId: null,
-  saved: { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {}, tasksDone: {}, recovery: {} },
+  raw: null, ctx: null, res: null, truckId: 'T-201', planIdx: 0, openReason: null, tab: 'route', view: 'dashboard', incId: null,
+  saved: { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {}, tasksDone: {}, recovery: {}, sla: {} },
 };
 try { Object.assign(state.saved, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch (e) { /* storage unavailable */ }
-state.saved.constraints ||= {}; state.saved.tasksDone ||= {}; state.saved.recovery ||= {};
+state.saved.constraints ||= {}; state.saved.tasksDone ||= {}; state.saved.recovery ||= {}; state.saved.sla ||= {};
 const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state.saved)); } catch (e) { /* ignore */ } };
 
 // ---------------------------------------------------------------- time & formatting
@@ -67,13 +67,16 @@ function render() {
   renderFleet(); renderView();
 }
 function renderView() {
-  for (const v of ['dashboard', 'planner', 'recovery', 'boards']) $(`#view${v[0].toUpperCase() + v.slice(1)}`).style.display = state.view === v ? '' : 'none';
+  for (const v of ['dashboard', 'planner', 'recovery', 'boards', 'sla']) $(`#view${v[0].toUpperCase() + v.slice(1)}`).style.display = state.view === v ? '' : 'none';
   document.querySelectorAll('.view').forEach((b) => b.classList.toggle('on', b.dataset.v === state.view || (state.view === 'recovery' && b.dataset.v === 'dashboard')));
   const open = buildTasks().filter((t) => !t.done && (t.sev === 'critical' || t.sev === 'high')).length;
   $('#taskBadge').textContent = open || '';
+  const sAttn = buildSla().filter((d) => (d.state === 'late' || d.state === 'risk') && !state.saved.sla[d.fb]).length;
+  $('#slaBadge').textContent = sAttn || '';
   if (state.view === 'dashboard') renderDashboard();
   else if (state.view === 'recovery') renderRecovery();
   else if (state.view === 'boards') renderBoards();
+  else if (state.view === 'sla') renderSla();
   else renderTruck();
   window.scrollTo(0, 0);
 }
@@ -120,20 +123,26 @@ function renderFleet() {
   };
   const sched = (ctx.raw.fleet.on_schedule || []).slice().sort((a, b) => Date.parse(a.next_event) - Date.parse(b.next_event));
   const kindDot = { depship: '#16a34a', arrship: '#0ea5e9', arrcons: '#0ea5e9', depcons: '#16a34a', assgn: '#0e5e6f', unavail: '#94a3b8', enroute: '#16a34a', loading: '#0ea5e9', unloading: '#0ea5e9', break: '#94a3b8', shop: '#f59e0b', home: '#94a3b8', booked: '#0e5e6f' };
+  const slaBy = {}; for (const d of buildSla()) if (!slaBy[d.truck] || d.slack < slaBy[d.truck].slack) slaBy[d.truck] = d;
+  const srank = (x) => ({ late: 0, risk: 1 }[(slaBy[x.id] || {}).state] ?? 2);
+  sched.sort((a, b) => srank(a) - srank(b));
   const srow = (x) => {
-    const h = (Date.parse(x.next_event) - ctx.now) / 3600e3;
-    const det = x.detail.replace(/\d{4}-\d\d-\d\dT[\d:]+-05:00/, fmtT(h));
-    return `<div class="srow" title="On schedule — no decision needed. ${esc(x.driver)} · ${x.equipment}"><i style="background:${kindDot[x.kind] || '#94a3b8'}"></i><span class="tid">${x.id}<br>${statusPill(x.tms_status || 'AVAIL')}</span><span class="sst">${esc(x.status.split(' · ')[1] || x.status)}<em>${esc(x.status.split(' · ')[0])} · ${esc(det)}</em></span></div>`;
+    const h = (Date.parse(x.next_event) - ctx.now) / 3600e3, d = slaBy[x.id];
+    let det = x.detail.replace(/\d{4}-\d\d-\d\dT[\d:]+[+-]\d\d:\d\d/, fmtT(h));
+    if (d && (d.state === 'late' || d.state === 'risk')) det = `ETA ${fmtT(d.eta)} · window closes ${fmtT(d.close)}`;
+    const flagS = d && (d.state === 'late' || d.state === 'risk') ? `<span class="dl ${d.state} sflag" data-sla="${esc(d.fb)}" title="${esc(d.cause ? d.cause.text : '')}">${d.state === 'late' ? 'late' : 'at risk'}</span>` : '';
+    return `<div class="srow" title="On schedule — no decision needed. ${esc(x.driver)} · ${x.equipment}"><i style="background:${kindDot[x.kind] || '#94a3b8'}"></i><span class="tid">${x.id}<br>${statusPill(x.tms_status || 'AVAIL')}</span><span class="sst">${esc(x.status.split(' · ')[1] || x.status)} ${flagS}<em>${esc(x.status.split(' · ')[0])} · ${esc(det)}</em></span></div>`;
   };
   $('#fleetList').innerHTML = `
     <div class="fsec">Needs a decision <span>${need.length}</span></div>${need.map(card).join('')}
     ${handled.length ? `<div class="fsec">Handled <span>${handled.length}</span></div>${handled.map(card).join('')}` : ''}
-    <div class="fsec">On schedule — no decision needed <span>${sched.length}</span></div><div class="slist">${sched.map(srow).join('')}</div>`;
+    <div class="fsec">Running — no planning needed <span>${sched.length}</span></div><div class="slist">${sched.map(srow).join('')}</div>`;
   $('#fleetSummary').textContent = `${ctx.trucks.length + sched.length} trucks`;
   const nb = Object.keys(state.saved.bookedPlans).length, nl = Object.keys(state.saved.booked).length;
   const wi = state.saved.fuelPct || state.saved.ratePct || state.saved.borderWaitMult !== 1;
   $('#bookedCount').textContent = nb ? `${nb} truck${nb > 1 ? 's' : ''} booked · ${nl} load${nl === 1 ? '' : 's'}${wi ? ' · what-if on' : ''}` : (wi ? 'What-if settings on' : 'Nothing booked yet');
   $('#btnReset2').classList.toggle('primary', !!(nb || wi || Object.keys(state.saved.recovery).length));
+  document.querySelectorAll('.sflag').forEach((el) => el.onclick = () => { state.slaOpen = el.dataset.sla; state.slaFilter = 'attn'; go('sla'); });
   document.querySelectorAll('.tcard').forEach((el) => el.onclick = () => {
     const t = state.ctx.trucks.find((x) => x.id === el.dataset.t);
     if (t.down) { const inc = state.recovery.find((r) => r.inc.truck === t.id); state.truckId = t.id; return go('recovery', { inc: inc && inc.inc.id }); }
@@ -167,7 +176,7 @@ function currentRoute(r) {
 }
 function renderTruck() {
   const { ctx } = state;
-  if (state.res[state.truckId].down) state.truckId = ctx.trucks.find((x) => !x.down).id;
+  if (!state.res[state.truckId] || state.res[state.truckId].down) state.truckId = ctx.trucks.find((x) => !x.down).id;
   const r = state.res[state.truckId]; const t = r.truck; const d = t.drivers[0];
   const lf = t.onboard.reduce((s, x) => s + x.linear_ft, 0), w = t.onboard.reduce((s, x) => s + x.weight_lb, 0);
   const load = t.onboard.length ? `carrying ${lf / 2} pallets ${t.onboard[0].temp || ''} (${num(w)} lb), ${(t.linear_ft - lf) / 2} pallet positions free` : `empty ${esc(t.trailer)}`;
@@ -504,8 +513,8 @@ $('#btnWhatIf').onclick = () => {
 };
 
 async function resetDemo() {
-  state.saved = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {}, tasksDone: {}, recovery: {} }; persist();
-  state.truckId = 'T-101'; state.planIdx = 0; state.tab = 'route'; state.openReason = null; state.view = 'dashboard';
+  state.saved = { fuelPct: 0, ratePct: 0, borderWaitMult: 1, booked: {}, bookedPlans: {}, constraints: {}, tasksDone: {}, recovery: {}, sla: {} }; persist();
+  state.truckId = 'T-201'; state.planIdx = 0; state.tab = 'route'; state.openReason = null; state.view = 'dashboard';
   await rerun('Resetting the demo…'); toast('Demo reset — all bookings cleared');
 }
 $('#btnReset').onclick = resetDemo;
@@ -817,6 +826,7 @@ function fleetSteps() {
     { label: 'Checked incidents', detail: `${state.recovery.length} breakdown`, ms: fmtMs(f.incidents || 0) },
     { label: 'Planned the trucks that need decisions', detail: `${ctx.trucks.filter((t) => !t.down).length} trucks · ${num(evals)} plans simulated · ${num(plans)} legal`, ms: fmtMs(state.runMs.plan) },
     { label: 'Tested rescue options', detail: state.recovery.map((r) => `${r.options.length + r.infeasible.length} options for ${r.inc.truck}`).join(', '), ms: fmtMs(state.runMs.recovery) },
+    { label: 'Checked deliveries vs. customer windows', detail: (() => { const c = slaCounts(); return `${c.road} on the road · ${c.late} late · ${c.risk} at risk`; })(), ms: fmtMs(f.deliveries || 0) },
     { label: 'Raised tasks', detail: `${tasks} open`, ms: '' },
   ];
 }
@@ -928,6 +938,15 @@ function buildTasks() {
         buttons: [{ label: 'Filed ✓', primary: true, fn: () => markDone(`man-${id}`) }, { label: 'Route', fn: () => go('planner', { truck: tid, tab: 'route' }) }] });
     }
   }
+  for (const d of buildSla()) {
+    if (d.state !== 'late' && d.state !== 'risk') continue;
+    const h = state.saved.sla[d.fb];
+    T.push({ id: `sla-${d.fb}`, trucks: [d.truck], truck: d.truck, pill: d.status, sev: d.state === 'late' && !d.t ? 'high' : d.state === 'late' || d.slack < 1 ? 'high' : 'medium', icon: '🕒', kind: 'Delivery',
+      due: d.eta === null ? 0 : Math.max(0, Math.min(d.close, d.eta)), dueLabel: 'due', done: !!h,
+      head: d.state === 'late' ? (d.eta === null ? 'Delivery will miss — no truck' : `Will miss the window by ${hm(-d.slack)}`) : d.cause && d.cause.type === 'temperature' ? 'Reefer temperature drifting' : `Delivery at risk — ${hm(d.slack)} to spare`,
+      fact: `${d.fb} · ${d.consignee} · ${short(d.destination)} by ${fmtT(d.close)}`, good: d.cause ? d.cause.label : '', why: d.cause ? `${d.cause.text} (${d.cause.source})` : '',
+      buttons: [{ label: 'Open SLA', primary: true, fn: () => { state.slaOpen = d.fb; go('sla'); } }] });
+  }
   return T.sort((a, b) => ((a.done ? 1 : 0) - (b.done ? 1 : 0)) || (SEV[a.sev].rank - SEV[b.sev].rank) || ((a.due ?? 999) - (b.due ?? 999)) || ((b.loss || 0) - (a.loss || 0)));
 }
 function planName0(tid, pl) { const keep = state.truckId; state.truckId = tid; const n = planName(pl); state.truckId = keep; return n; }
@@ -955,13 +974,14 @@ function renderDashboard() {
   const atStake = unbooked.reduce((s, t) => s + Math.max(0, state.res[t.id].top[0].vsBase.gain), 0);
   const emptyMi = ctx.trucks.filter((t) => !t.down && !state.saved.bookedPlans[t.id]).reduce((s, t) => s + (state.res[t.id].baseEval ? state.res[t.id].baseEval.emptyMi : 0), 0);
   const urgent = open.filter((t) => t.sev === 'critical' || t.sev === 'high').length;
+  const sc = slaCounts();
   let bi = 0; const fns = {};
   const row = (t) => {
     const btns = (t.buttons || []).map((b) => { const k = `b${bi++}`; fns[k] = b.fn; return `<button class="btn sm ${b.primary && !t.done ? 'primary' : ''}" data-b="${k}">${esc(b.label)}</button>`; }).join('');
     const due = t.done ? '<span class="pill done">Done</span>' : t.sev === 'critical' ? '<span class="pill crit">Now</span>'
       : t.due !== null && t.due !== undefined ? `<span class="pill ${t.due < 3 ? 'soon' : ''}">${t.dueLabel ? esc(t.dueLabel) + ' ' : ''}${fmtIn(t.due).replace('in ', '')}</span>` : '<span class="pill">—</span>';
     return `<div class="trow ${t.sev} ${t.done ? 'done' : ''}" title="${esc(t.why || '')}">
-      <span class="tr-ic">${t.icon}</span><span class="tr-truck">${esc(t.truck)}${t.trucks && t.trucks.length === 1 && state.ctx.trucks.find((x) => x.id === t.trucks[0]) ? '<br>' + statusPill(tmsStatus(state.ctx.trucks.find((x) => x.id === t.trucks[0]))) : ''}</span>
+      <span class="tr-ic">${t.icon}</span><span class="tr-truck">${esc(t.truck)}${t.pill ? '<br>' + statusPill(t.pill) : ''}${!t.pill && t.trucks && t.trucks.length === 1 && state.ctx.trucks.find((x) => x.id === t.trucks[0]) ? '<br>' + statusPill(tmsStatus(state.ctx.trucks.find((x) => x.id === t.trucks[0]))) : ''}</span>
       <span class="tr-main"><b>${esc(t.head)}</b><em>${esc(t.fact)}</em></span>
       <span class="tr-good">${esc(t.good || '')}</span>${due}<span class="tr-act">${btns}</span></div>`;
   };
@@ -969,7 +989,7 @@ function renderDashboard() {
   $('#viewDashboard').innerHTML = `
     <div class="kpis">
       <div class="kpi ${urgent ? 'alert' : ''}"><span>Act now</span><b>${urgent}</b></div>
-      <div class="kpi"><span>Open tasks</span><b>${open.length}</b></div>
+      <div class="kpi click ${sc.late ? 'alert' : ''}" id="kpiSla" title="Open the delivery / SLA view"><span>Deliveries on time</span><b>${sc.ok + sc.arrived}<small>/${sc.road}</small></b><em class="kpi-sub">${sc.late ? `<i class="dl late">${sc.late} late</i>` : ''}${sc.risk ? `<i class="dl risk">${sc.risk} at risk</i>` : ''}</em></div>
       <div class="kpi"><span>Empty miles at risk</span><b>${num(emptyMi)}</b></div>
       <div class="kpi"><span>Profit at stake</span><b>+${money(atStake)}</b></div>
     </div>
@@ -984,6 +1004,7 @@ function renderDashboard() {
       </div>
     </div>`;
   document.querySelectorAll('[data-b]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); fns[b.dataset.b](); });
+  $('#kpiSla').onclick = () => go('sla');
   drawDashMap();
 }
 
@@ -1006,6 +1027,149 @@ function drawDashMap() {
   }
   dmap.fitBounds(L.latLngBounds(pts).pad(0.12));
   setTimeout(() => dmap.invalidateSize(), 60);
+}
+
+
+// ---------------------------------------------------------------- deliveries vs. customer SLA
+const hm = (h) => { const a = Math.abs(h), H = Math.floor(a), M = Math.round((a - H) * 60); return H ? `${H} h${M ? ' ' + M + ' min' : ''}` : `${M} min`; };
+const toH = (iso) => (Date.parse(iso) - state.ctx.now) / 3600e3;
+const CAUSE = {
+  border: { icon: '🛃', label: 'Border wait', acts: ['Notify customer — new ETA', 'Ask for a later appointment'] },
+  weather: { icon: '🌨️', label: 'Weather', acts: ['Notify customer — new ETA', 'Ask for a later appointment'] },
+  hours: { icon: '⏱️', label: 'Driver hours', acts: ['Plan a relay at the next terminal', 'Ask for a later appointment', 'Notify customer — new ETA'] },
+  shipper: { icon: '🏭', label: 'Shipper late', acts: ['Notify consignee — new ETA', 'Bill detention to the shipper'] },
+  temperature: { icon: '🌡️', label: 'Reefer temperature', acts: ['Call the driver — check the reefer', 'Alert the customer’s QA'] },
+  breakdown: { icon: '🚨', label: 'Breakdown', acts: [] },
+  rescue: { icon: '🛟', label: 'Rescued', acts: ['Notify customer — new ETA'] },
+  tight: { icon: '⚠️', label: 'Tight plan', acts: ['Notify customer — new ETA'] },
+};
+function slaState(d) {
+  if (d.arrived !== undefined) return 'arrived';
+  if (d.eta === null) return 'late';
+  if (d.slack < 0) return 'late';
+  if (d.slack < 2 || (d.cause && d.cause.type === 'temperature')) return 'risk';
+  return 'ok';
+}
+function buildSla() {
+  const ctx = state.ctx, out = [];
+  const raw = (ctx.raw.deliveries || {}).deliveries || [];
+  for (const r of raw) {
+    const d = { fb: r.fb, truck: r.truck, driver: r.driver, status: r.tms_status, origin: r.origin, destination: r.destination, shipper: r.shipper, consignee: r.consignee,
+      commodity: r.commodity, temp: r.temp, pallets: r.pallets, slaType: r.sla.type, open: toH(r.sla.open), close: toH(r.sla.close), eta: toH(r.eta), planned: !!r.planned,
+      pings: r.pings.map((p) => ({ at: toH(p.at), eta: toH(p.eta) })), src: 'ELD', cause: r.cause ? { ...r.cause, since: toH(r.cause.since), ...CAUSE[r.cause.type] } : null };
+    if (r.arrived) d.arrived = toH(r.arrived);
+    out.push(d);
+  }
+  for (const t of ctx.trucks) {
+    const res = state.res[t.id];
+    if (t.down) {
+      const rc = (state.recovery || []).find((x) => x.inc.truck === t.id); if (!rc) continue;
+      const inc = rc.inc, a = state.saved.recovery[inc.id], L0 = inc.load;
+      out.push({ fb: L0.ref, truck: t.id, t, driver: t.drivers[0].name, status: 'UNAVAIL', origin: inc.city, destination: L0.destination, shipper: '—', consignee: L0.customer,
+        commodity: L0.commodity || 'Frozen seafood', temp: L0.temp, pallets: L0.pallets, slaType: 'deliver by', open: rc.dClose - 6, close: rc.dClose, eta: a ? a.delivered : null, pings: [], src: 'Planner',
+        cause: a ? { type: 'rescue', text: `Truck broke down near ${short(inc.city)}; load moved to ${a.kind === 'truck' ? a.id : 'a power-only truck'}`, source: 'Rescue assigned in the planner', since: (Date.parse(inc.reported_at) - ctx.now) / 3600e3, ...CAUSE.rescue }
+          : { type: 'breakdown', text: `${inc.summary} — no truck on the load yet`, source: 'Telematics fault alert + driver call', since: (Date.parse(inc.reported_at) - ctx.now) / 3600e3, ...CAUSE.breakdown },
+        inc: inc.id });
+      continue;
+    }
+    const bp = state.saved.bookedPlans[t.id];
+    const pl = bp && res.top.find((p) => p.key === bp.key);
+    const ev = pl ? pl.ev : res.baseEval;
+    if (!ev) continue;
+    for (const s of ev.stops) {
+      if (s.kind !== 'D' || s.committed) continue;
+      const l = ctx.loadById[s.id], ob = t.onboard.find((o) => o.ref === s.id);
+      if (!l && !ob) continue;
+      const d = { fb: s.id, truck: t.id, t, driver: t.drivers.map((x) => x.name).join(' & '), status: tmsStatus(t), origin: l ? l.origin : t.location, destination: s.city,
+        shipper: l ? (l.shipper || (l.kind === 'linehaul' ? `${short(l.origin)} terminal` : l.broker.name)) : '—', consignee: l ? (l.consignee || (l.kind === 'linehaul' ? `${short(l.destination)} terminal` : l.broker.name)) : (ob.note || '').replace(/^.* for /, ''),
+        commodity: l ? l.commodity : ob.note, temp: l ? l.temp : ob.temp, pallets: l ? l.pallets : ob.pallets, slaType: s.close - s.open <= 2 ? 'appointment' : 'delivery window',
+        open: s.open, close: s.close, eta: Math.max(s._arrive, s.open), pings: [], src: ob ? 'ELD' : 'Planner', planned: !ob, booked: !!bp && !ob, cause: null };
+      d.slack = d.close - d.eta;
+      if (d.slack < 2) d.cause = { type: 'tight', text: `The plan leaves only ${hm(Math.max(0, d.slack))} of buffer before the window closes`, source: 'Planner (hours of service simulation)', since: 0, ...CAUSE.tight };
+      out.push(d);
+    }
+  }
+  for (const d of out) { d.slack = d.eta === null ? -Infinity : d.close - d.eta; d.state = slaState(d); }
+  const rank = { late: 0, risk: 1, ok: 2, arrived: 3 };
+  return out.sort((a, b) => rank[a.state] - rank[b.state] || a.slack - b.slack);
+}
+function slaCounts() {
+  const all = buildSla(), c = { road: all.length, late: 0, risk: 0, ok: 0, arrived: 0 };
+  for (const d of all) c[d.state]++;
+  return c;
+}
+function trendSvg(d) {
+  if (d.pings.length < 2) return `<span class="muted sm">${d.planned ? 'planned' : '—'}</span>`;
+  const sl = d.pings.map((p) => d.close - p.eta), W = 64, Hh = 22, max = Math.max(4, ...sl.map(Math.abs));
+  const y = (v) => Hh / 2 - (v / max) * (Hh / 2 - 2), x = (i) => 2 + i * ((W - 4) / (sl.length - 1));
+  const col = sl[sl.length - 1] < 0 ? '#dc2626' : sl[sl.length - 1] < 2 ? '#d97706' : '#0e7a52';
+  const drop = sl[0] - sl[sl.length - 1];
+  return `<span class="trend"><svg width="${W}" height="${Hh}"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#e5e7eb"/><polyline fill="none" stroke="${col}" stroke-width="2" points="${sl.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/><circle cx="${x(sl.length - 1)}" cy="${y(sl[sl.length - 1])}" r="2.5" fill="${col}"/></svg>${drop > 0.25 ? `<em>lost ${hm(drop)}</em>` : '<em>steady</em>'}</span>`;
+}
+const SLA_LABEL = { late: 'Late', risk: 'At risk', ok: 'On time', arrived: 'Arrived' };
+function renderSla() {
+  const ctx = state.ctx, all = buildSla(), c = slaCounts(), wk = (ctx.raw.deliveries || {}).last_7_days;
+  state.slaFilter ||= 'attn';
+  const F = { attn: ['Needs attention', (d) => d.state === 'late' || d.state === 'risk'], road: ['On the road', (d) => d.state !== 'arrived'], all: ['All', () => true] };
+  const rows = all.filter(F[state.slaFilter][1]);
+  const pct = wk ? (wk.on_time / wk.delivered) * 100 : null;
+  let bi = 0; const fns = {};
+  const row = (d) => {
+    const h = state.saved.sla[d.fb], cs = d.cause;
+    const acts = d.inc && !state.saved.recovery[d.inc] ? [{ label: 'Compare rescues', primary: true, fn: () => go('recovery', { inc: d.inc }) }]
+      : (d.state === 'late' || d.state === 'risk') && cs ? cs.acts.map((lab, i) => ({ label: lab, primary: i === 0, fn: () => slaAct(d, lab) })) : [];
+    if (d.t && !d.inc) acts.push({ label: 'Planner', fn: () => go('planner', { truck: d.truck, tab: 'route' }) });
+    const btns = h ? `<span class="handled">✓ ${esc(h.label)}<button class="btn link sm" data-undo="${esc(d.fb)}">undo</button></span>` : acts.map((b) => { const k = `s${bi++}`; fns[k] = b.fn; return `<button class="btn sm ${b.primary ? 'primary' : ''}" data-s="${k}">${esc(b.label)}</button>`; }).join('');
+    const slackTxt = d.state === 'arrived' ? `arrived ${fmtT(d.arrived).split(' ')[1]}` : d.eta === null ? 'no ETA' : d.slack >= 0 ? `+${hm(d.slack)}` : `−${hm(-d.slack)}`;
+    const lane = `${d.origin ? short(d.origin) + ' → ' : ''}${short(d.destination)}`;
+    return `<div class="slarow ${d.state} ${h ? 'handled-row' : ''} ${state.slaOpen === d.fb ? 'focus' : ''}" id="sla-${esc(d.fb)}">
+      <span class="s-state"><i class="dl ${d.state}">${SLA_LABEL[d.state]}</i></span>
+      <span class="s-fb"><b class="mono">${esc(d.fb)}</b><em>${esc(d.consignee)}</em></span>
+      <span class="s-truck"><b>${esc(d.truck)}</b>${statusPill(d.status)}${d.booked ? '<i class="src-p" title="Added by the dispatcher in this demo">booked</i>' : ''}</span>
+      <span class="s-lane">${esc(lane)}<em>${tempTag(d.temp)} ${d.pallets} PLT</em></span>
+      <span class="s-win">${fmtT(d.open).split(' ')[0] === fmtT(d.close).split(' ')[0] && d.close - d.open < 24 ? `${fmtT(d.open)}–${fmtT(d.close).split(' ')[1]}` : `${fmtT(d.open)} – ${fmtT(d.close)}`}<em>${esc(d.slaType)}</em></span>
+      <span class="s-eta">${d.state === 'arrived' ? '—' : d.eta === null ? '<b class="neg">—</b>' : fmtT(d.eta)}<em>${d.src === 'ELD' ? 'ELD ETA' : 'plan ETA'}</em></span>
+      <span class="s-slack ${d.state}">${slackTxt}</span>
+      <span class="s-trend">${trendSvg(d)}</span>
+      ${cs || btns ? `<div class="s-line2"><span class="s-cause">${cs ? `<b>${cs.icon} ${esc(cs.label)}</b> ${esc(cs.text)}${cs.since < -0.05 ? ` · since ${fmtT(cs.since).split(' ')[1]}` : ''} <span class="s-src">· ${esc(cs.source)}</span>` : ''}</span><span class="s-act">${btns}</span></div>` : ''}</div>`;
+  };
+  $('#viewSla').innerHTML = `
+    <div class="kpis">
+      <div class="kpi ${c.late ? 'alert' : ''}"><span>Late</span><b>${c.late}</b></div>
+      <div class="kpi"><span>At risk</span><b class="${c.risk ? 'warn-t' : ''}">${c.risk}</b></div>
+      <div class="kpi"><span>On time</span><b>${c.ok}<small> + ${c.arrived} arrived</small></b></div>
+      <div class="kpi"><span>Last 7 days</span><b>${pct ? pct.toFixed(1) + '%' : '—'}<small> target ${wk ? wk.target_pct : ''}%</small></b></div>
+    </div>
+    <div class="sla-grid">
+      <div class="card"><div class="card-h"><h3>Deliveries vs. customer windows</h3>
+        <div class="ftabs">${Object.entries(F).map(([k, [lab, f]]) => `<button class="seg ${state.slaFilter === k ? 'on' : ''}" data-f="${k}">${lab} · ${all.filter(f).length}</button>`).join('')}</div></div>
+        <div class="slarow head"><span>State</span><span>Freight bill · consignee</span><span>Truck</span><span>Lane</span><span>Window (SLA)</span><span>ETA</span><span>To spare</span><span>Last 3 h</span></div>
+        ${rows.map(row).join('') || '<p class="muted" style="padding:12px">Nothing needs attention — every delivery is inside its window.</p>'}
+        <p class="muted sm" style="margin-top:10px">“To spare” = window closes − ETA. ETAs are re-computed from ELD positions and the driver’s remaining hours every hour; “Last 3 h” shows how the spare time moved. Rows marked <i class="src-p">booked</i> come from plans booked in this demo.</p>
+      </div>
+      <div class="sla-side">
+        ${stepLog('ETA check', [
+          { label: 'Read ELD positions & hours', detail: `${c.road} deliveries · ${new Set(all.map((d) => d.truck)).size} trucks`, ms: fmtMs((state.fetchMs || {}).deliveries || 0) },
+          { label: 'Re-planned the trucks you booked', detail: `${Object.keys(state.saved.bookedPlans).length} booked plans · hours of service simulated`, ms: fmtMs(state.runMs.plan) },
+          { label: 'Checked border wait times', detail: 'CBSA feed · St. Stephen, Lacolle, Peace Bridge', ms: '' },
+          { label: 'Checked weather & road alerts', detail: 'Environment Canada · 511 NS / NB', ms: '' },
+          { label: 'Checked reefer temperatures', detail: 'set point vs. return air', ms: '' },
+          { label: 'Compared ETAs to the TMS windows', detail: `${c.late} late · ${c.risk} at risk · ${c.ok} on time`, ms: '' },
+        ], 'Updated 07:00')}
+        ${wk ? `<div class="card"><div class="card-h"><h3>Last 7 days</h3></div><div class="wk"><b>${wk.on_time}</b> of <b>${wk.delivered}</b> delivered on time · <b>${pct.toFixed(1)}%</b> <span class="muted">(target ${wk.target_pct}%)</span></div>
+          <div class="wk-c">${wk.late_by_cause.map((x) => `<span>${esc(x.cause)} <b>${x.n}</b></span>`).join('')}</div></div>` : ''}
+      </div>
+    </div>`;
+  document.querySelectorAll('#viewSla [data-s]').forEach((b) => b.onclick = () => fns[b.dataset.s]());
+  document.querySelectorAll('#viewSla [data-f]').forEach((b) => b.onclick = () => { state.slaFilter = b.dataset.f; renderSla(); });
+  document.querySelectorAll('#viewSla [data-undo]').forEach((b) => b.onclick = () => { delete state.saved.sla[b.dataset.undo]; delete state.saved.tasksDone[`sla-${b.dataset.undo}`]; persist(); renderFleet(); renderSla(); });
+  if (state.slaOpen) { const el = document.getElementById(`sla-${state.slaOpen}`); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 50); state.slaOpen = null; }
+}
+function slaAct(d, label) {
+  const eta = d.eta === null ? '' : ` · new ETA ${fmtT(d.eta)}`;
+  state.saved.sla[d.fb] = { label: `${label.split(' — ')[0]} ${fmtT(0).split(' ')[1]}${/ETA/.test(label) ? eta : ''}`, at: Date.now() };
+  persist(); renderFleet(); renderView();
+  toast(`${d.fb}: ${label}${/ETA/.test(label) ? eta : ''} · logged on the freight bill in the TMS`);
 }
 
 // ---------------------------------------------------------------- recovery (compact comparison)

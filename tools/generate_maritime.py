@@ -396,7 +396,7 @@ def on_schedule():
         for _ in range(n):
             i += 1
             o = rnd.choice(cities)
-            near = [c for c in cities if c != o and 150 <= miles(o, c) <= 900]
+            near = [c for c in cities if c != o and 150 <= miles(o, c) <= 900 and "CA" in (gd.L[o]["country"], gd.L[c]["country"])]  # no US domestic (cabotage)
             d = rnd.choice(near)
             mi = miles(o, d)
             if code == "DEPSHIP": eta = mi / 48.0 * rnd.uniform(0.25, 0.9) + (10 if mi > 550 else 0); st = f"{label} · {nm(o)} → {nm(d)}"; det = f"ETA {iso(eta)} · on time"
@@ -408,6 +408,90 @@ def on_schedule():
                             tms_status=code, status=st, detail=det, next_event=iso(eta), driver=names[(i - 1) % len(names)], division="CA"))
     return out
 
+
+# ---------------------------------------------------------------- deliveries in progress vs. customer SLA (ELD ETA pings + seeded delays)
+CUSTOMERS = ["Valley Fresh Packers", "Northumberland Seafoods", "Acadian Bakeries", "Tidewater Produce", "Harbour Ice Cream Co.", "Maritime Meats",
+             "Ridgeline Grocers DC", "Bay Lobster Co.", "Great Lakes Foodservice", "Atlantic Grocery DC", "Riverview Dairy", "Glooscap Orchards",
+             "Saint-Laurent Distribution", "Lakeshore Cold Storage", "Fundy Farms Co-op", "Seaside Frozen Foods"]
+COMMOD = {"FROZEN-10": ["Frozen seafood", "Frozen fries", "Frozen blueberries"], "FROZEN-5": ["Ice cream"], "FRESH34": ["Potatoes", "Apples", "Fresh produce"],
+          "FRESH32": ["Fresh meat", "Dairy"], "FRESH28": ["Fresh fish"], "DRY": ["Dry groceries", "Packaging"]}
+def deliveries(sched):
+    rnd = random.Random(23)
+    H = lambda s: (dt.datetime.fromisoformat(s[:19]) - NOW).total_seconds() / 3600
+    ca = lambda c: gd.L[c]["country"] == "CA"
+    jur = lambda c: gd.L[c]["jur"]
+    rows, fbn = [], [1501]
+    def fb():
+        fbn[0] += rnd.randint(1, 4); return f"1A010{fbn[0]}"
+    def base(x, o, d, eta, slack, width=None, temp=None):
+        temp = temp or (rnd.choice(["FROZEN-10", "FROZEN-10", "FRESH34", "FRESH32", "FROZEN-5"]) if x["equipment"] == "reefer" else "DRY")
+        close = eta + slack; opn = close - (width or rnd.choice([2, 4, 6, 8]))
+        shipper, consignee = rnd.sample(CUSTOMERS, 2)
+        return dict(fb=fb(), truck=x["id"], driver=x["driver"], tms_status=x["tms_status"], equipment=x["equipment"], origin=o, destination=d,
+                    shipper=shipper, consignee=consignee, commodity=rnd.choice(COMMOD[temp]), temp=temp, pallets=rnd.choice([18, 22, 24, 26]),
+                    sla=dict(type="appointment" if close - opn <= 2 else "delivery window", open=iso(opn), close=iso(close)),
+                    eta=iso(eta), pings=[], cause=None)
+    def pings(r, etas):  # ETA as computed at earlier ELD pings (hours offsets -3..0)
+        r["pings"] = [dict(at=iso(t), eta=iso(e)) for t, e in zip([-3, -2, -1, 0], etas)]
+    dep = [x for x in sched if x["tms_status"] == "DEPSHIP"]
+    used = set()
+    def pick(f):
+        for x in dep:
+            if x["id"] not in used and f(x): used.add(x["id"]); return x
+    seeded = []
+    x = pick(lambda x: ca(x["location"]) != ca(x["destination"]))
+    if x:  # border backup
+        e0 = max(2.5, H(x["next_event"])); d = 2.3
+        r = base(x, x["location"], x["destination"], e0 + d, 0.8); pings(r, [e0, e0 + 0.2, e0 + 1.4, e0 + d])
+        cj = jur(x["location"]) if ca(x["location"]) else jur(x["destination"])
+        cr = {"QC": "Lacolle", "ON": "the Peace Bridge"}.get(cj, "St. Stephen")
+        r["cause"] = dict(type="border", text=f"Commercial wait at {cr}: 2 h 40 min (normally 25 min), lanes reduced", source="CBSA border wait times", since=iso(-1.3))
+        seeded.append(r)
+    x = pick(lambda x: (jur(x["location"]) == "NS") != (jur(x["destination"]) == "NS"))
+    if x:  # snow on the Cobequid Pass
+        e0 = max(2.0, H(x["next_event"])); d = 1.7
+        r = base(x, x["location"], x["destination"], e0 + d, -0.6, width=2); pings(r, [e0, e0 + 0.1, e0 + 0.9, e0 + d])
+        r["cause"] = dict(type="weather", text="Snow squall warning on the Cobequid Pass (Hwy 104): traffic at 60 km/h", source="Environment Canada alert + 511 Nova Scotia", since=iso(-1.6))
+        seeded.append(r)
+    x = pick(lambda x: H(x["next_event"]) > 9)
+    if x:  # driver out of hours before the delivery
+        e0 = H(x["next_event"]); d = 9.2
+        r = base(x, x["location"], x["destination"], e0 + d, -3.4, width=2); pings(r, [e0, e0, e0 + 0.3, e0 + d])
+        r["cause"] = dict(type="hours", text="Driver runs out of driving hours 50 min short of the consignee: 10 h off duty first", source="ELD hours of service (Samsara)", since=iso(-0.5))
+        seeded.append(r)
+    x = pick(lambda x: x["equipment"] == "reefer")
+    if x:  # reefer temperature drifting
+        e0 = max(1.5, H(x["next_event"]))
+        r = base(x, x["location"], x["destination"], e0, 5.5, temp="FROZEN-10"); pings(r, [e0] * 4)
+        r["cause"] = dict(type="temperature", text="Return air −4 °F vs. set point −10 °F for 35 min", source="Reefer telematics (Samsara)", since=iso(-0.6))
+        seeded.append(r)
+    for x in dep:
+        if x["id"] in used: continue
+        e = max(0.8, H(x["next_event"]))
+        r = base(x, x["location"], x["destination"], e, rnd.uniform(2.5, 12)); pings(r, [e + rnd.choice([0, 0, -0.1, 0.1]) for _ in range(3)] + [e]); rows.append(r)
+    for x in sched:
+        if x["tms_status"] == "ARRSHIP":  # loading now, delivery later
+            near = [c for c in gd.L if c != x["location"] and 150 <= miles(x["location"], c) <= 700 and gd.L[c]["country"] == "CA"]
+            d = rnd.choice(near); ready = H(x["next_event"])
+            e = ready + miles(x["location"], d) / 48 + (10 if miles(x["location"], d) > 550 else 0)
+            if not any(s["cause"] and s["cause"]["type"] == "shipper" for s in seeded):
+                r = base(x, x["location"], d, e + 2.25, 1.1); pings(r, [e, e + 0.75, e + 1.5, e + 2.25])
+                r["cause"] = dict(type="shipper", text="Shipper loading 2 h 15 min late: dock door not ready; detention from 09:00", source="Driver check-in + ELD geofence dwell", since=iso(-2))
+                seeded.append(r); continue
+            r = base(x, x["location"], d, e, rnd.uniform(3, 10)); pings(r, [e] * 4); rows.append(r)
+        elif x["tms_status"] == "ASSGN":
+            dep_h = H(x["next_event"]); mi = miles(x["location"], x["destination"])
+            e = dep_h + mi / 48 + (10 if mi > 550 else 0)
+            r = base(x, x["location"], x["destination"], e, rnd.uniform(4, 12)); pings(r, [e] * 4); r["planned"] = True; rows.append(r)
+        elif x["tms_status"] == "ARRCONS":
+            arr = -rnd.uniform(0.3, 1.5)
+            r = base(x, None, x["location"], arr, rnd.uniform(1, 4)); r["origin"] = None; r["arrived"] = iso(arr); pings(r, [arr] * 4); rows.append(r)
+    out = seeded + rows
+    return dict(as_of=iso(0), source="ETA from ELD positions + hours of service, re-computed every hour; SLA windows from the TMS freight bills",
+                deliveries=out,
+                last_7_days=dict(delivered=214, on_time=209, target_pct=98.0,
+                                 late_by_cause=[dict(cause="Border wait", n=2), dict(cause="Weather", n=1), dict(cause="Shipper loading late", n=1), dict(cause="Breakdown", n=1)]))
+
 # ---------------------------------------------------------------- write
 if __name__ == "__main__":
     fleet = dict(carrier=CARRIER, trucks=fleet_json(), on_schedule=on_schedule())
@@ -416,6 +500,7 @@ if __name__ == "__main__":
         fx_cad_usd=FX, base_currency="CAD", generated_by="tools/generate_maritime.py (seed 11)",
         sources=[
           dict(feed="TMS", provider="Trimble TruckMate-style export (simulated)", file="freight_bills.json", what="customer freight bills: pallets, temperature, rating, status", as_of=iso(-0.2)),
+          dict(feed="Deliveries & SLA", provider="ELD ETA pings vs. TMS appointment windows (simulated)", file="deliveries.json", what="freight on the road: ETA, customer window, cause of any delay", as_of=iso(0)),
           dict(feed="Incidents", provider="Telematics fault alerts + driver calls (simulated)", file="incidents.json", what="breakdowns, load at risk, repair and power-only quotes", as_of=iso(-0.4)),
           dict(feed="ELD / telematics", provider="Samsara · Geotab · Motive (simulated)", file="fleet.json", what="positions, HOS clocks, reefer status, freight on board", as_of=iso(-0.1)),
           dict(feed="Load boards", provider="DAT · Truckstop · 123Loadboard · Uber Freight (simulated)", file="loads.json", what="US loads in USD: backhauls into Canada, US domestic", as_of=iso(-0.05)),
@@ -440,6 +525,7 @@ if __name__ == "__main__":
     dump("fleet.json", fleet); dump("loads.json", dict(loads=loads)); dump("routes.json", routes, compact=True)
     dump("freight_bills.json", dict(freight_bills=freight_bills, fsc=dict(program="FCF-FSC", pct=FSC_PCT, basis="% of linehaul, weekly NRCan diesel index")))
     dump("incidents.json", INCIDENT)
+    dump("deliveries.json", deliveries(fleet["on_schedule"]))
     print("trucks", len(fleet["trucks"]), "on schedule", len(fleet["on_schedule"]), "loads", len(loads),
           "freight bills", len(freight_bills), "routes", len(routes),
           "| linehauls", sum(1 for l in loads if l["kind"] == "linehaul"), "pickups", sum(1 for l in loads if l["kind"] == "customer"),

@@ -1,0 +1,1116 @@
+{
+ "as_of": "2026-11-30T07:00:00-04:00",
+ "source": "ETA from ELD positions + hours of service, re-computed every hour; SLA windows from the TMS freight bills",
+ "deliveries": [
+  {
+   "fb": "1A0101504",
+   "truck": "T-215",
+   "driver": "D. Chiasson",
+   "tms_status": "DEPSHIP",
+   "equipment": "van",
+   "origin": "BOS",
+   "destination": "SYD",
+   "shipper": "Acadian Bakeries",
+   "consignee": "Valley Fresh Packers",
+   "commodity": "Packaging",
+   "temp": "DRY",
+   "pallets": 26,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T18:24:00-04:00",
+    "close": "2026-12-01T00:24:00-04:00"
+   },
+   "eta": "2026-11-30T23:36:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T21:18:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T21:30:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T22:42:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T23:36:00-04:00"
+    }
+   ],
+   "cause": {
+    "type": "border",
+    "text": "Commercial wait at St. Stephen: 2 h 40 min (normally 25 min), lanes reduced",
+    "source": "CBSA border wait times",
+    "since": "2026-11-30T05:42:00-04:00"
+   }
+  },
+  {
+   "fb": "1A0101506",
+   "truck": "T-213",
+   "driver": "J. Arsenault",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "YFC",
+   "destination": "SYD",
+   "shipper": "Glooscap Orchards",
+   "consignee": "Acadian Bakeries",
+   "commodity": "Ice cream",
+   "temp": "FROZEN-5",
+   "pallets": 26,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-11-30T10:00:00-04:00",
+    "close": "2026-11-30T12:00:00-04:00"
+   },
+   "eta": "2026-11-30T12:36:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T10:54:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T11:00:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T11:48:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T12:36:00-04:00"
+    }
+   ],
+   "cause": {
+    "type": "weather",
+    "text": "Snow squall warning on the Cobequid Pass (Hwy 104): traffic at 60 km/h",
+    "source": "Environment Canada alert + 511 Nova Scotia",
+    "since": "2026-11-30T05:24:00-04:00"
+   }
+  },
+  {
+   "fb": "1A0101510",
+   "truck": "T-216",
+   "driver": "A. Doucet",
+   "tms_status": "DEPSHIP",
+   "equipment": "van",
+   "origin": "YYZ",
+   "destination": "SHY",
+   "shipper": "Valley Fresh Packers",
+   "consignee": "Tidewater Produce",
+   "commodity": "Dry groceries",
+   "temp": "DRY",
+   "pallets": 18,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-12-01T02:53:00-04:00",
+    "close": "2026-12-01T04:53:00-04:00"
+   },
+   "eta": "2026-12-01T08:17:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T23:05:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T23:05:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T23:23:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T08:17:00-04:00"
+    }
+   ],
+   "cause": {
+    "type": "hours",
+    "text": "Driver runs out of driving hours 50 min short of the consignee: 10 h off duty first",
+    "source": "ELD hours of service (Samsara)",
+    "since": "2026-11-30T06:30:00-04:00"
+   }
+  },
+  {
+   "fb": "1A0101511",
+   "truck": "T-214",
+   "driver": "P. Comeau",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "CHA",
+   "destination": "YSJ",
+   "shipper": "Seaside Frozen Foods",
+   "consignee": "Ridgeline Grocers DC",
+   "commodity": "Frozen blueberries",
+   "temp": "FROZEN-10",
+   "pallets": 26,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-11-30T12:24:00-04:00",
+    "close": "2026-11-30T14:24:00-04:00"
+   },
+   "eta": "2026-11-30T08:54:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T08:54:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T08:54:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T08:54:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T08:54:00-04:00"
+    }
+   ],
+   "cause": {
+    "type": "temperature",
+    "text": "Return air \u22124 \u00b0F vs. set point \u221210 \u00b0F for 35 min",
+    "source": "Reefer telematics (Samsara)",
+    "since": "2026-11-30T06:24:00-04:00"
+   }
+  },
+  {
+   "fb": "1A0101538",
+   "truck": "T-226",
+   "driver": "H. Kim",
+   "tms_status": "ARRSHIP",
+   "equipment": "reefer",
+   "origin": "CHA",
+   "destination": "YSJ",
+   "shipper": "Northumberland Seafoods",
+   "consignee": "Lakeshore Cold Storage",
+   "commodity": "Fresh meat",
+   "temp": "FRESH32",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T10:04:00-04:00",
+    "close": "2026-11-30T16:04:00-04:00"
+   },
+   "eta": "2026-11-30T14:58:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T12:43:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T13:28:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T14:13:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T14:58:00-04:00"
+    }
+   ],
+   "cause": {
+    "type": "shipper",
+    "text": "Shipper loading 2 h 15 min late: dock door not ready; detention from 09:00",
+    "source": "Driver check-in + ELD geofence dwell",
+    "since": "2026-11-30T05:00:00-04:00"
+   }
+  },
+  {
+   "fb": "1A0101514",
+   "truck": "T-217",
+   "driver": "K. Hebert",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "TRU",
+   "destination": "YSJ",
+   "shipper": "Northumberland Seafoods",
+   "consignee": "Atlantic Grocery DC",
+   "commodity": "Frozen blueberries",
+   "temp": "FROZEN-10",
+   "pallets": 22,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T11:49:00-04:00",
+    "close": "2026-11-30T15:49:00-04:00"
+   },
+   "eta": "2026-11-30T09:55:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T09:55:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T09:49:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T09:49:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T09:55:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101518",
+   "truck": "T-218",
+   "driver": "L. Martin",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "ALB",
+   "destination": "YUL",
+   "shipper": "Acadian Bakeries",
+   "consignee": "Lakeshore Cold Storage",
+   "commodity": "Potatoes",
+   "temp": "FRESH34",
+   "pallets": 26,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T15:13:00-04:00",
+    "close": "2026-11-30T21:13:00-04:00"
+   },
+   "eta": "2026-11-30T09:31:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T09:37:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T09:31:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T09:31:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T09:31:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101519",
+   "truck": "T-219",
+   "driver": "S. Gagnon",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "TRU",
+   "destination": "YFC",
+   "shipper": "Ridgeline Grocers DC",
+   "consignee": "Atlantic Grocery DC",
+   "commodity": "Ice cream",
+   "temp": "FROZEN-5",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T12:55:00-04:00",
+    "close": "2026-11-30T18:55:00-04:00"
+   },
+   "eta": "2026-11-30T08:50:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T08:56:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T08:50:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T08:44:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T08:50:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101522",
+   "truck": "T-220",
+   "driver": "R. Singh",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "BUF",
+   "destination": "EDM",
+   "shipper": "Tidewater Produce",
+   "consignee": "Maritime Meats",
+   "commodity": "Fresh produce",
+   "temp": "FRESH34",
+   "pallets": 24,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-12-01T08:22:00-04:00",
+    "close": "2026-12-01T14:22:00-04:00"
+   },
+   "eta": "2026-12-01T02:57:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T03:03:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T02:57:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T02:51:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T02:57:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101525",
+   "truck": "T-221",
+   "driver": "T. Brown",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "SYD",
+   "destination": "YSJ",
+   "shipper": "Seaside Frozen Foods",
+   "consignee": "Tidewater Produce",
+   "commodity": "Ice cream",
+   "temp": "FROZEN-5",
+   "pallets": 18,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-11-30T12:28:00-04:00",
+    "close": "2026-11-30T14:28:00-04:00"
+   },
+   "eta": "2026-11-30T10:33:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T10:39:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T10:33:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T10:39:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T10:33:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101526",
+   "truck": "T-222",
+   "driver": "M. Landry",
+   "tms_status": "DEPSHIP",
+   "equipment": "van",
+   "origin": "ALB",
+   "destination": "KEN",
+   "shipper": "Lakeshore Cold Storage",
+   "consignee": "Ridgeline Grocers DC",
+   "commodity": "Dry groceries",
+   "temp": "DRY",
+   "pallets": 22,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-12-01T10:57:00-04:00",
+    "close": "2026-12-01T12:57:00-04:00"
+   },
+   "eta": "2026-12-01T01:12:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T01:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T01:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T01:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T01:12:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101530",
+   "truck": "T-223",
+   "driver": "E. Wilson",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "PWM",
+   "destination": "YHZ",
+   "shipper": "Glooscap Orchards",
+   "consignee": "Valley Fresh Packers",
+   "commodity": "Dairy",
+   "temp": "FRESH32",
+   "pallets": 22,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-11-30T17:29:00-04:00",
+    "close": "2026-11-30T19:29:00-04:00"
+   },
+   "eta": "2026-11-30T11:53:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T11:53:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T11:53:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T11:47:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T11:53:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101531",
+   "truck": "T-224",
+   "driver": "F. Dubois",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "YXU",
+   "destination": "TAU",
+   "shipper": "Atlantic Grocery DC",
+   "consignee": "Tidewater Produce",
+   "commodity": "Frozen seafood",
+   "temp": "FROZEN-10",
+   "pallets": 22,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T22:15:00-04:00",
+    "close": "2026-12-01T06:15:00-04:00"
+   },
+   "eta": "2026-11-30T23:20:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T23:20:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T23:14:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T23:20:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T23:20:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101535",
+   "truck": "T-225",
+   "driver": "G. Murphy",
+   "tms_status": "DEPSHIP",
+   "equipment": "reefer",
+   "origin": "TAU",
+   "destination": "CHA",
+   "shipper": "Riverview Dairy",
+   "consignee": "Seaside Frozen Foods",
+   "commodity": "Frozen seafood",
+   "temp": "FROZEN-10",
+   "pallets": 26,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-12-01T00:42:00-04:00",
+    "close": "2026-12-01T08:42:00-04:00"
+   },
+   "eta": "2026-12-01T02:12:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T02:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T02:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T02:06:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T02:12:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101539",
+   "truck": "T-227",
+   "driver": "I. Petrov",
+   "tms_status": "ARRSHIP",
+   "equipment": "reefer",
+   "origin": "SYR",
+   "destination": "YSJ",
+   "shipper": "Bay Lobster Co.",
+   "consignee": "Acadian Bakeries",
+   "commodity": "Ice cream",
+   "temp": "FROZEN-5",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-12-01T04:37:00-04:00",
+    "close": "2026-12-01T12:37:00-04:00"
+   },
+   "eta": "2026-12-01T07:18:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T07:18:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T07:18:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T07:18:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T07:18:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101542",
+   "truck": "T-228",
+   "driver": "J. Fraser",
+   "tms_status": "ARRSHIP",
+   "equipment": "reefer",
+   "origin": "SYD",
+   "destination": "EDM",
+   "shipper": "Great Lakes Foodservice",
+   "consignee": "Valley Fresh Packers",
+   "commodity": "Dairy",
+   "temp": "FRESH32",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T19:35:00-04:00",
+    "close": "2026-12-01T03:35:00-04:00"
+   },
+   "eta": "2026-11-30T18:23:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T18:23:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T18:23:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T18:23:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T18:23:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101546",
+   "truck": "T-229",
+   "driver": "K. Ali",
+   "tms_status": "ARRSHIP",
+   "equipment": "reefer",
+   "origin": "EDM",
+   "destination": "CHA",
+   "shipper": "Valley Fresh Packers",
+   "consignee": "Acadian Bakeries",
+   "commodity": "Dairy",
+   "temp": "FRESH32",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T22:26:00-04:00",
+    "close": "2026-12-01T02:26:00-04:00"
+   },
+   "eta": "2026-11-30T18:11:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T18:11:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T18:11:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T18:11:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T18:11:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101547",
+   "truck": "T-230",
+   "driver": "L. Bergeron",
+   "tms_status": "ARRSHIP",
+   "equipment": "reefer",
+   "origin": "SAC",
+   "destination": "YQM",
+   "shipper": "Atlantic Grocery DC",
+   "consignee": "Harbour Ice Cream Co.",
+   "commodity": "Fresh meat",
+   "temp": "FRESH32",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T21:12:00-04:00",
+    "close": "2026-12-01T01:12:00-04:00"
+   },
+   "eta": "2026-11-30T17:18:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T17:18:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T17:18:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T17:18:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T17:18:00-04:00"
+    }
+   ],
+   "cause": null
+  },
+  {
+   "fb": "1A0101551",
+   "truck": "T-231",
+   "driver": "M. Clark",
+   "tms_status": "ARRCONS",
+   "equipment": "van",
+   "origin": null,
+   "destination": "YFC",
+   "shipper": "Fundy Farms Co-op",
+   "consignee": "Atlantic Grocery DC",
+   "commodity": "Packaging",
+   "temp": "DRY",
+   "pallets": 24,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-11-30T06:09:00-04:00",
+    "close": "2026-11-30T08:09:00-04:00"
+   },
+   "eta": "2026-11-30T05:39:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T05:39:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T05:39:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T05:39:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T05:39:00-04:00"
+    }
+   ],
+   "cause": null,
+   "arrived": "2026-11-30T05:39:00-04:00"
+  },
+  {
+   "fb": "1A0101552",
+   "truck": "T-232",
+   "driver": "N. Poirier",
+   "tms_status": "ARRCONS",
+   "equipment": "reefer",
+   "origin": null,
+   "destination": "ALB",
+   "shipper": "Maritime Meats",
+   "consignee": "Ridgeline Grocers DC",
+   "commodity": "Apples",
+   "temp": "FRESH34",
+   "pallets": 26,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T03:37:00-04:00",
+    "close": "2026-11-30T09:37:00-04:00"
+   },
+   "eta": "2026-11-30T06:12:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T06:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T06:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T06:12:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T06:12:00-04:00"
+    }
+   ],
+   "cause": null,
+   "arrived": "2026-11-30T06:12:00-04:00"
+  },
+  {
+   "fb": "1A0101554",
+   "truck": "T-233",
+   "driver": "O. Reyes",
+   "tms_status": "ARRCONS",
+   "equipment": "reefer",
+   "origin": null,
+   "destination": "YSJ",
+   "shipper": "Acadian Bakeries",
+   "consignee": "Ridgeline Grocers DC",
+   "commodity": "Ice cream",
+   "temp": "FROZEN-5",
+   "pallets": 22,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T03:26:00-04:00",
+    "close": "2026-11-30T09:26:00-04:00"
+   },
+   "eta": "2026-11-30T05:47:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T05:47:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T05:47:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T05:47:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T05:47:00-04:00"
+    }
+   ],
+   "cause": null,
+   "arrived": "2026-11-30T05:47:00-04:00"
+  },
+  {
+   "fb": "1A0101558",
+   "truck": "T-234",
+   "driver": "P. Leblanc",
+   "tms_status": "ARRCONS",
+   "equipment": "van",
+   "origin": null,
+   "destination": "TRU",
+   "shipper": "Tidewater Produce",
+   "consignee": "Harbour Ice Cream Co.",
+   "commodity": "Dry groceries",
+   "temp": "DRY",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-29T23:25:00-04:00",
+    "close": "2026-11-30T07:25:00-04:00"
+   },
+   "eta": "2026-11-30T06:05:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T06:05:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T06:05:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T06:05:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T06:05:00-04:00"
+    }
+   ],
+   "cause": null,
+   "arrived": "2026-11-30T06:05:00-04:00"
+  },
+  {
+   "fb": "1A0101559",
+   "truck": "T-235",
+   "driver": "Q. Hughes",
+   "tms_status": "ARRCONS",
+   "equipment": "reefer",
+   "origin": null,
+   "destination": "YHZ",
+   "shipper": "Northumberland Seafoods",
+   "consignee": "Ridgeline Grocers DC",
+   "commodity": "Frozen fries",
+   "temp": "FROZEN-10",
+   "pallets": 22,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-11-30T01:56:00-04:00",
+    "close": "2026-11-30T09:56:00-04:00"
+   },
+   "eta": "2026-11-30T06:23:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-11-30T06:23:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-11-30T06:23:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-11-30T06:23:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-11-30T06:23:00-04:00"
+    }
+   ],
+   "cause": null,
+   "arrived": "2026-11-30T06:23:00-04:00"
+  },
+  {
+   "fb": "1A0101563",
+   "truck": "T-239",
+   "driver": "U. Okoro",
+   "tms_status": "ASSGN",
+   "equipment": "van",
+   "origin": "YQG",
+   "destination": "YUL",
+   "shipper": "Acadian Bakeries",
+   "consignee": "Seaside Frozen Foods",
+   "commodity": "Packaging",
+   "temp": "DRY",
+   "pallets": 24,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-12-01T14:42:00-04:00",
+    "close": "2026-12-01T18:42:00-04:00"
+   },
+   "eta": "2026-12-01T11:49:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T11:49:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T11:49:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T11:49:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T11:49:00-04:00"
+    }
+   ],
+   "cause": null,
+   "planned": true
+  },
+  {
+   "fb": "1A0101565",
+   "truck": "T-240",
+   "driver": "V. Silva",
+   "tms_status": "ASSGN",
+   "equipment": "van",
+   "origin": "BUF",
+   "destination": "BEL",
+   "shipper": "Northumberland Seafoods",
+   "consignee": "Seaside Frozen Foods",
+   "commodity": "Dry groceries",
+   "temp": "DRY",
+   "pallets": 22,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-12-02T07:35:00-04:00",
+    "close": "2026-12-02T11:35:00-04:00"
+   },
+   "eta": "2026-12-01T23:42:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T23:42:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T23:42:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T23:42:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T23:42:00-04:00"
+    }
+   ],
+   "cause": null,
+   "planned": true
+  },
+  {
+   "fb": "1A0101568",
+   "truck": "T-241",
+   "driver": "W. Scott",
+   "tms_status": "ASSGN",
+   "equipment": "reefer",
+   "origin": "BUF",
+   "destination": "BEL",
+   "shipper": "Seaside Frozen Foods",
+   "consignee": "Fundy Farms Co-op",
+   "commodity": "Frozen blueberries",
+   "temp": "FROZEN-10",
+   "pallets": 18,
+   "sla": {
+    "type": "delivery window",
+    "open": "2026-12-01T23:34:00-04:00",
+    "close": "2026-12-02T05:34:00-04:00"
+   },
+   "eta": "2026-12-01T20:41:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T20:41:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T20:41:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T20:41:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T20:41:00-04:00"
+    }
+   ],
+   "cause": null,
+   "planned": true
+  },
+  {
+   "fb": "1A0101570",
+   "truck": "T-242",
+   "driver": "X. Tran",
+   "tms_status": "ASSGN",
+   "equipment": "reefer",
+   "origin": "PWM",
+   "destination": "YQG",
+   "shipper": "Riverview Dairy",
+   "consignee": "Valley Fresh Packers",
+   "commodity": "Ice cream",
+   "temp": "FROZEN-5",
+   "pallets": 18,
+   "sla": {
+    "type": "appointment",
+    "open": "2026-12-02T03:19:00-04:00",
+    "close": "2026-12-02T05:19:00-04:00"
+   },
+   "eta": "2026-12-01T18:45:00-04:00",
+   "pings": [
+    {
+     "at": "2026-11-30T04:00:00-04:00",
+     "eta": "2026-12-01T18:45:00-04:00"
+    },
+    {
+     "at": "2026-11-30T05:00:00-04:00",
+     "eta": "2026-12-01T18:45:00-04:00"
+    },
+    {
+     "at": "2026-11-30T06:00:00-04:00",
+     "eta": "2026-12-01T18:45:00-04:00"
+    },
+    {
+     "at": "2026-11-30T07:00:00-04:00",
+     "eta": "2026-12-01T18:45:00-04:00"
+    }
+   ],
+   "cause": null,
+   "planned": true
+  }
+ ],
+ "last_7_days": {
+  "delivered": 214,
+  "on_time": 209,
+  "target_pct": 98.0,
+  "late_by_cause": [
+   {
+    "cause": "Border wait",
+    "n": 2
+   },
+   {
+    "cause": "Weather",
+    "n": 1
+   },
+   {
+    "cause": "Shipper loading late",
+    "n": 1
+   },
+   {
+    "cause": "Breakdown",
+    "n": 1
+   }
+  ]
+ }
+}

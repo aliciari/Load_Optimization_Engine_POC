@@ -23,7 +23,7 @@ All data is **simulated**, but it is shaped like the real feeds: a TruckMate-sty
 - **GitHub Pages:** Settings → Pages → Deploy from branch → `main` / root.
 - **Locally:** run `python3 -m http.server` in the repo, then open http://localhost:8000.
 - **Engine only:** `node tests/run.mjs` (or `node tests/run.mjs T-201`).
-- **Rebuild the data:** `pip install reverse_geocoder && python3 tools/generate_maritime.py`. `tools/generate_data.py` is the legacy US dataset; its routing, fuel and market code is reused.
+- **Rebuild the data:** `pip install reverse_geocoder && python3 tools/generate_maritime.py` (also writes `deliveries.json`, the ETA-vs-SLA feed). `tools/generate_data.py` is the legacy US dataset; its routing, fuel and market code is reused.
 
 ## Screens
 
@@ -33,6 +33,7 @@ All data is **simulated**, but it is shaped like the real feeds: a TruckMate-sty
 | **Planner** | One truck: its current route, Driver Profile, and 3 options. Each option shows the loads it adds (own freight in C$, US board loads in US$), with temperature and pallets, and the gain vs. the current route. |
 | **Freight & boards → Our freight (TMS)** | Linehauls and pickups with every freight bill, and which trucks' plans use them. |
 | **Freight & boards → US load boards** | The four boards, filtered by backhauls into Canada, Canada → US, US domestic (cabotage) or all. Rates in USD and CAD, plus broker credit and days to pay. |
+| **On time (SLA)** | Every delivery on the road (running trucks, freight on board, plans booked in the demo, rescued loads) against the customer's window from the TMS: ETA from ELD positions and hours of service, **hours to spare**, how the spare time moved over the last 3 hours, and the **cause** of any delay (border wait, weather, driver hours, shipper loading late, reefer temperature) with its source. Actions on each late or at-risk row (notify customer with a new ETA, ask for a later appointment, plan a relay, bill detention) are logged on the freight bill. Late and at-risk deliveries also appear as Dashboard tasks, and a **Deliveries on time** tile on the Dashboard opens the view. Last 7 days on-time % vs. the 98% target. |
 | **Recovery** | A breakdown's rescue options, ranked by cost to the fleet, with a step log. |
 
 ## Demo stories
