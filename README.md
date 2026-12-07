@@ -1,6 +1,8 @@
-# Load Scenario Planner — demo (POC)
+# Monifi Dispatch Control Tower — demo (POC)
 
-A dispatcher assistant for a **Maritime reefer carrier**. It ranks the best plans for each truck by the carrier's **true net profit per truck-day**. Plans use the carrier's **own freight first**: freight bills docked at terminals and pickups waiting at shippers. **US load boards** fill the backhauls home.
+One screen for the dispatcher: what to book next for each truck, whether every delivery will make its customer window, and what to do when a truck breaks down. Built for a **Maritime reefer carrier**.
+
+It ranks the best plans for each truck by the carrier's **true net profit per truck-day**. Plans use the carrier's **own freight first**: freight bills docked at terminals and pickups waiting at shippers. **US load boards** fill the backhauls home.
 
 All data is **simulated**, but it is shaped like the real feeds: a TruckMate-style TMS export, ELD/telematics, and four US load boards. Swap any JSON file in `/data` and the plans re-rank.
 

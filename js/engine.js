@@ -1,4 +1,4 @@
-// Load Scenario Planner — engine
+// Dispatch Control Tower — engine
 // Pure functions, no DOM. Runs in the browser (ES module) and in Node (tests).
 //
 // Pipeline per truck:
