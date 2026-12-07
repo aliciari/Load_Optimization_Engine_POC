@@ -41,10 +41,36 @@
    ],
    "cause": {
     "type": "border",
-    "text": "Commercial wait at St. Stephen: 2 h 40 min (normally 25 min), lanes reduced",
+    "text": "Commercial wait at St. Stephen\u2013Calais: 2 h 40 min (normally 25 min), lanes reduced",
     "source": "CBSA border wait times",
     "since": "2026-11-30T05:42:00-04:00"
-   }
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "Stay in line at St. Stephen",
+     "eta": "2026-11-30T23:36:00-04:00",
+     "cost": 0,
+     "cost_note": "48 min of margin, wait still growing"
+    },
+    {
+     "id": "reroute",
+     "label": "Divert to the Houlton\u2013Woodstock crossing (wait 20 min)",
+     "detail": "+42 mi",
+     "eta": "2026-11-30T22:06:00-04:00",
+     "cost": 96
+    },
+    {
+     "id": "appt",
+     "label": "Ask for a 2 h later appointment",
+     "detail": "",
+     "eta": "2026-11-30T23:36:00-04:00",
+     "close": "2026-12-01T02:24:00-04:00",
+     "cost": 0,
+     "needs": "consignee agrees"
+    }
+   ]
   },
   {
    "fb": "1A0101506",
@@ -88,7 +114,26 @@
     "text": "Snow squall warning on the Cobequid Pass (Hwy 104): traffic at 60 km/h",
     "source": "Environment Canada alert + 511 Nova Scotia",
     "since": "2026-11-30T05:24:00-04:00"
-   }
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "Arrive 36 min after the window closes",
+     "eta": "2026-11-30T12:36:00-04:00",
+     "cost": 350,
+     "cost_note": "late chargeback; may be refused"
+    },
+    {
+     "id": "appt",
+     "label": "Move the appointment to the 12:00\u201314:00 slot",
+     "detail": "Slot is open on the consignee's dock schedule",
+     "eta": "2026-11-30T12:36:00-04:00",
+     "close": "2026-11-30T14:00:00-04:00",
+     "cost": 0,
+     "needs": "consignee agrees"
+    }
+   ]
   },
   {
    "fb": "1A0101510",
@@ -132,7 +177,33 @@
     "text": "Driver runs out of driving hours 50 min short of the consignee: 10 h off duty first",
     "source": "ELD hours of service (Samsara)",
     "since": "2026-11-30T06:30:00-04:00"
-   }
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "Driver takes 10 h off 50 min short",
+     "eta": "2026-12-01T08:17:00-04:00",
+     "cost": 600,
+     "cost_note": "missed appointment + re-delivery"
+    },
+    {
+     "id": "relay",
+     "label": "Relay at the Montreal terminal: a rested driver finishes the run",
+     "detail": "Swap at 21:30",
+     "eta": "2026-12-01T01:23:00-04:00",
+     "cost": 290
+    },
+    {
+     "id": "appt",
+     "label": "Ask for a 08:00\u201310:00 appointment instead",
+     "detail": "",
+     "eta": "2026-12-01T08:17:00-04:00",
+     "close": "2026-12-01T09:59:00-04:00",
+     "cost": 0,
+     "needs": "consignee agrees"
+    }
+   ]
   },
   {
    "fb": "1A0101511",
@@ -176,7 +247,31 @@
     "text": "Return air \u22124 \u00b0F vs. set point \u221210 \u00b0F for 35 min",
     "source": "Reefer telematics (Samsara)",
     "since": "2026-11-30T06:24:00-04:00"
-   }
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Keep going and watch it",
+     "detail": "Unit may recover after a defrost cycle",
+     "eta": "2026-11-30T08:54:00-04:00",
+     "cost": 0,
+     "cost_note": "risk: C$18,000 load claim if it reaches \u22122 \u00b0F"
+    },
+    {
+     "id": "check",
+     "label": "Stop at the Moncton terminal: mechanic checks the unit",
+     "detail": "+45 min",
+     "eta": "2026-11-30T09:39:00-04:00",
+     "cost": 60
+    },
+    {
+     "id": "swap",
+     "label": "Swap to the spare reefer at Moncton (pre-cooled to \u221210 \u00b0F)",
+     "detail": "+1 h 20 min",
+     "eta": "2026-11-30T10:13:00-04:00",
+     "cost": 220
+    }
+   ]
   },
   {
    "fb": "1A0101538",
@@ -220,7 +315,24 @@
     "text": "Shipper loading 2 h 15 min late: dock door not ready; detention from 09:00",
     "source": "Driver check-in + ELD geofence dwell",
     "since": "2026-11-30T05:00:00-04:00"
-   }
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "Load when the shipper is ready",
+     "eta": "2026-11-30T14:58:00-04:00",
+     "cost": -150,
+     "cost_note": "detention billed to the shipper"
+    },
+    {
+     "id": "partial",
+     "label": "Leave with 14 of 18 pallets now; T-209 brings the other 4 tomorrow",
+     "detail": "Consignee gets most of it in the window",
+     "eta": "2026-11-30T13:22:00-04:00",
+     "cost": 180
+    }
+   ]
   },
   {
    "fb": "1A0101514",
@@ -354,8 +466,8 @@
    "pallets": 24,
    "sla": {
     "type": "delivery window",
-    "open": "2026-12-01T08:22:00-04:00",
-    "close": "2026-12-01T14:22:00-04:00"
+    "open": "2026-12-01T01:27:00-04:00",
+    "close": "2026-12-01T05:27:00-04:00"
    },
    "eta": "2026-12-01T02:57:00-04:00",
    "pings": [
@@ -376,7 +488,40 @@
      "eta": "2026-12-01T02:57:00-04:00"
     }
    ],
-   "cause": null
+   "cause": null,
+   "forecast": {
+    "type": "border",
+    "text": "Commercial wait at Lacolle\u2013Champlain forecast 2 h 10 min when the truck gets there (23:57)",
+    "source": "CBSA wait times: live trend + same hour on the last 8 Mondays",
+    "hits_at": "2026-11-30T23:57:00-04:00",
+    "eta_if": "2026-12-01T04:51:00-04:00",
+    "act_by": "2026-11-30T23:27:00-04:00",
+    "confidence": 0.7
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "Wait in the regular commercial lane",
+     "eta": "2026-12-01T04:51:00-04:00",
+     "cost": 0,
+     "cost_note": "arrives with 36 min to spare \u2014 little margin"
+    },
+    {
+     "id": "fast",
+     "label": "Use the FAST lane \u2014 driver has a FAST card, carrier is FAST-approved",
+     "detail": "FAST lane wait forecast 20 min",
+     "eta": "2026-12-01T03:18:00-04:00",
+     "cost": 0
+    },
+    {
+     "id": "pars",
+     "label": "Re-file ACI eManifest now with PARS pre-clearance",
+     "detail": "Cuts the chance of a secondary inspection",
+     "eta": "2026-12-01T04:27:00-04:00",
+     "cost": 45
+    }
+   ]
   },
   {
    "fb": "1A0101525",
@@ -392,30 +537,64 @@
    "temp": "FROZEN-5",
    "pallets": 18,
    "sla": {
-    "type": "appointment",
-    "open": "2026-11-30T12:28:00-04:00",
-    "close": "2026-11-30T14:28:00-04:00"
+    "type": "delivery window",
+    "open": "2026-11-30T10:03:00-04:00",
+    "close": "2026-11-30T14:03:00-04:00"
    },
-   "eta": "2026-11-30T10:33:00-04:00",
+   "eta": "2026-11-30T11:39:00-04:00",
    "pings": [
     {
      "at": "2026-11-30T04:00:00-04:00",
-     "eta": "2026-11-30T10:39:00-04:00"
+     "eta": "2026-11-30T10:33:00-04:00"
     },
     {
      "at": "2026-11-30T05:00:00-04:00",
-     "eta": "2026-11-30T10:33:00-04:00"
+     "eta": "2026-11-30T10:54:00-04:00"
     },
     {
      "at": "2026-11-30T06:00:00-04:00",
-     "eta": "2026-11-30T10:39:00-04:00"
+     "eta": "2026-11-30T11:15:00-04:00"
     },
     {
      "at": "2026-11-30T07:00:00-04:00",
-     "eta": "2026-11-30T10:33:00-04:00"
+     "eta": "2026-11-30T11:39:00-04:00"
     }
    ],
-   "cause": null
+   "cause": null,
+   "forecast": {
+    "type": "traffic",
+    "text": "Spare time falling about 22 min every hour (slow traffic and roadwork on the route); at this pace it runs out before delivery",
+    "source": "ELD positions: trend of the last 3 hourly ETAs",
+    "hits_at": "2026-11-30T08:00:00-04:00",
+    "eta_if": "2026-11-30T14:33:00-04:00",
+    "act_by": "2026-11-30T08:30:00-04:00",
+    "confidence": 0.6
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "If the slowdown continues",
+     "eta": "2026-11-30T14:33:00-04:00",
+     "cost": 350,
+     "cost_note": "late chargeback"
+    },
+    {
+     "id": "407",
+     "label": "Reroute around the slowdown (dispatch-suggested detour)",
+     "detail": "+18 mi",
+     "eta": "2026-11-30T12:03:00-04:00",
+     "cost": 45
+    },
+    {
+     "id": "notify",
+     "label": "Tell the customer now: ETA may slip about 1 h",
+     "detail": "No change to the trip",
+     "eta": "2026-11-30T14:33:00-04:00",
+     "cost": 0,
+     "cost_note": "customer warned early"
+    }
+   ]
   },
   {
    "fb": "1A0101526",
@@ -626,9 +805,9 @@
    "temp": "FRESH32",
    "pallets": 18,
    "sla": {
-    "type": "delivery window",
-    "open": "2026-11-30T19:35:00-04:00",
-    "close": "2026-12-01T03:35:00-04:00"
+    "type": "appointment",
+    "open": "2026-11-30T18:59:00-04:00",
+    "close": "2026-11-30T20:59:00-04:00"
    },
    "eta": "2026-11-30T18:23:00-04:00",
    "pings": [
@@ -649,7 +828,42 @@
      "eta": "2026-11-30T18:23:00-04:00"
     }
    ],
-   "cause": null
+   "cause": null,
+   "forecast": {
+    "type": "weather",
+    "text": "Freezing rain forecast on the TransCanada (Hwy 2) north of Fredericton from 15:30: expect 50\u201360 km/h for about 3 h",
+    "source": "Environment Canada forecast, issued 05:30",
+    "hits_at": "2026-11-30T15:30:00-04:00",
+    "eta_if": "2026-11-30T21:41:00-04:00",
+    "act_by": "2026-11-30T14:00:00-04:00",
+    "confidence": 0.8
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "Drive through the freezing rain",
+     "eta": "2026-11-30T21:41:00-04:00",
+     "cost": 350,
+     "cost_note": "late chargeback"
+    },
+    {
+     "id": "early",
+     "label": "Skip the planned 1 h meal stop (the required 30-min break stays)",
+     "detail": "Gets through Fredericton before the worst of it",
+     "eta": "2026-11-30T19:59:00-04:00",
+     "cost": 0
+    },
+    {
+     "id": "appt",
+     "label": "Move the appointment 3 h later \u2014 ask now, with 7 h notice",
+     "detail": "Consignee usually accepts with same-day notice",
+     "eta": "2026-11-30T21:41:00-04:00",
+     "close": "2026-11-30T23:59:00-04:00",
+     "cost": 0,
+     "needs": "consignee agrees"
+    }
+   ]
   },
   {
    "fb": "1A0101546",
@@ -943,9 +1157,9 @@
    "temp": "DRY",
    "pallets": 24,
    "sla": {
-    "type": "delivery window",
-    "open": "2026-12-01T14:42:00-04:00",
-    "close": "2026-12-01T18:42:00-04:00"
+    "type": "appointment",
+    "open": "2026-12-01T13:01:00-04:00",
+    "close": "2026-12-01T15:01:00-04:00"
    },
    "eta": "2026-12-01T11:49:00-04:00",
    "pings": [
@@ -967,7 +1181,49 @@
     }
    ],
    "cause": null,
-   "planned": true
+   "planned": true,
+   "forecast": {
+    "type": "hours",
+    "text": "Planned trip needs 14 h 40 min of driving; the driver has 13 h left \u2014 he must stop for 10 h about 1 h 10 min short",
+    "source": "ELD hours of service vs. the trip plan",
+    "hits_at": "2026-12-01T10:37:00-04:00",
+    "eta_if": "2026-12-01T21:49:00-04:00",
+    "act_by": "2026-11-30T08:00:00-04:00",
+    "confidence": 0.95
+   },
+   "options": [
+    {
+     "id": "none",
+     "label": "Do nothing",
+     "detail": "Driver stops 10 h before the consignee",
+     "eta": "2026-12-01T21:49:00-04:00",
+     "cost": 600,
+     "cost_note": "missed appointment + re-delivery"
+    },
+    {
+     "id": "team",
+     "label": "Pick up a second driver at the Mississauga terminal, on the way (team the trip)",
+     "detail": "Drives straight through",
+     "eta": "2026-12-01T11:01:00-04:00",
+     "cost": 380
+    },
+    {
+     "id": "relay",
+     "label": "Relay at the Mississauga terminal: a rested driver takes over",
+     "detail": "Adds a 30-min swap",
+     "eta": "2026-12-01T12:19:00-04:00",
+     "cost": 290
+    },
+    {
+     "id": "appt",
+     "label": "Ask now for a next-morning appointment",
+     "detail": "Consignee receives from 06:00",
+     "eta": "2026-12-01T21:49:00-04:00",
+     "close": "2026-12-02T01:01:00-04:00",
+     "cost": 0,
+     "needs": "consignee agrees"
+    }
+   ]
   },
   {
    "fb": "1A0101565",

@@ -415,7 +415,11 @@ CUSTOMERS = ["Valley Fresh Packers", "Northumberland Seafoods", "Acadian Bakerie
              "Saint-Laurent Distribution", "Lakeshore Cold Storage", "Fundy Farms Co-op", "Seaside Frozen Foods"]
 COMMOD = {"FROZEN-10": ["Frozen seafood", "Frozen fries", "Frozen blueberries"], "FROZEN-5": ["Ice cream"], "FRESH34": ["Potatoes", "Apples", "Fresh produce"],
           "FRESH32": ["Fresh meat", "Dairy"], "FRESH28": ["Fresh fish"], "DRY": ["Dry groceries", "Packaging"]}
-def deliveries(sched):
+def deliveries(sched, routes=None):
+    XN = {'HOULTON': 'Houlton–Woodstock', 'PEACE': 'the Peace Bridge', 'BLUEWATER': 'the Blue Water Bridge', 'CALAIS': 'St. Stephen–Calais', 'AMBASSADOR': 'the Ambassador Bridge', 'CHAMPLAIN': 'Lacolle–Champlain'}
+    def xing(o, d):
+        rt = (routes or {}).get(f'{o}|{d}') or (routes or {}).get(f'{d}|{o}') or {}
+        return XN.get(rt.get('crossing'), None)
     rnd = random.Random(23)
     H = lambda s: (dt.datetime.fromisoformat(s[:19]) - NOW).total_seconds() / 3600
     ca = lambda c: gd.L[c]["country"] == "CA"
@@ -443,8 +447,7 @@ def deliveries(sched):
     if x:  # border backup
         e0 = max(2.5, H(x["next_event"])); d = 2.3
         r = base(x, x["location"], x["destination"], e0 + d, 0.8); pings(r, [e0, e0 + 0.2, e0 + 1.4, e0 + d])
-        cj = jur(x["location"]) if ca(x["location"]) else jur(x["destination"])
-        cr = {"QC": "Lacolle", "ON": "the Peace Bridge"}.get(cj, "St. Stephen")
+        cr = xing(x["location"], x["destination"]) or "St. Stephen–Calais"
         r["cause"] = dict(type="border", text=f"Commercial wait at {cr}: 2 h 40 min (normally 25 min), lanes reduced", source="CBSA border wait times", since=iso(-1.3))
         seeded.append(r)
     x = pick(lambda x: (jur(x["location"]) == "NS") != (jur(x["destination"]) == "NS"))
@@ -486,6 +489,81 @@ def deliveries(sched):
         elif x["tms_status"] == "ARRCONS":
             arr = -rnd.uniform(0.3, 1.5)
             r = base(x, None, x["location"], arr, rnd.uniform(1, 4)); r["origin"] = None; r["arrived"] = iso(arr); pings(r, [arr] * 4); rows.append(r)
+
+    # ---- early warnings: deliveries still on time now, but a forecast says they will slip (seen hours ahead)
+    def setwin(r, eta, slack, width=4):
+        close = eta + slack; r["sla"] = dict(type="appointment" if width <= 2 else "delivery window", open=iso(close - width), close=iso(close))
+    uses = set()
+    def cand(f):
+        for r in rows:
+            if r["fb"] in uses or r.get("arrived") or not r["origin"]: continue
+            if f(r): uses.add(r["fb"]); return r
+    J = lambda r: {jur(r["origin"]), jur(r["destination"])}
+    xb = lambda r: ca(r["origin"]) != ca(r["destination"])
+    r = cand(lambda r: not xb(r) and J(r) & {"NB", "QC"} and H(r["eta"]) > 7)
+    if r:
+        e = H(r["eta"]); setwin(r, e, 2.6, 2); hit = min(e - 2, 8.5)
+        r["forecast"] = dict(type="weather", text=f"Freezing rain forecast on the TransCanada (Hwy 2) north of Fredericton from {iso(hit)[11:16]}: expect 50–60 km/h for about 3 h",
+                             source="Environment Canada forecast, issued 05:30", hits_at=iso(hit), eta_if=iso(e + 3.3), act_by=iso(hit - 1.5), confidence=0.8)
+        r["options"] = [
+            dict(id="none", label="Do nothing", detail="Drive through the freezing rain", eta=iso(e + 3.3), cost=350, cost_note="late chargeback"),
+            dict(id="early", label="Skip the planned 1 h meal stop (the required 30-min break stays)", detail="Gets through Fredericton before the worst of it", eta=iso(e + 1.6), cost=0),
+            dict(id="appt", label="Move the appointment 3 h later — ask now, with 7 h notice", detail="Consignee usually accepts with same-day notice", eta=iso(e + 3.3), close=iso(e + 2.6 + 3), cost=0, needs="consignee agrees"),
+        ]
+    r = cand(lambda r: xb(r) and H(r["eta"]) > 4)
+    if r:
+        e = H(r["eta"]); setwin(r, e, 1.9 + 0.6, 4); hit = max(1.5, e - 3)
+        cr = xing(r["origin"], r["destination"]) or "the border"
+        r["forecast"] = dict(type="border", text=f"Commercial wait at {cr} forecast 2 h 10 min when the truck gets there ({iso(hit)[11:16]})",
+                             source="CBSA wait times: live trend + same hour on the last 8 Mondays", hits_at=iso(hit), eta_if=iso(e + 1.9), act_by=iso(hit - 0.5), confidence=0.7)
+        r["options"] = [
+            dict(id="none", label="Do nothing", detail="Wait in the regular commercial lane", eta=iso(e + 1.9), cost=0, cost_note="arrives with 36 min to spare — little margin"),
+            dict(id="fast", label="Use the FAST lane — driver has a FAST card, carrier is FAST-approved", detail="FAST lane wait forecast 20 min", eta=iso(e + 0.35), cost=0),
+            dict(id="pars", label="Re-file ACI eManifest now with PARS pre-clearance", detail="Cuts the chance of a secondary inspection", eta=iso(e + 1.5), cost=45),
+        ]
+    r = cand(lambda r: r.get("planned") and H(r["eta"]) > 14)
+    if r:
+        e = H(r["eta"]); setwin(r, e, 3.2, 2); hit = e - 1.2
+        r["forecast"] = dict(type="hours", text="Planned trip needs 14 h 40 min of driving; the driver has 13 h left — he must stop for 10 h about 1 h 10 min short",
+                             source="ELD hours of service vs. the trip plan", hits_at=iso(hit), eta_if=iso(e + 10.0), act_by=iso(max(1.0, H(r["pings"][0]["at"]) + 4)), confidence=0.95)
+        r["options"] = [
+            dict(id="none", label="Do nothing", detail="Driver stops 10 h before the consignee", eta=iso(e + 10.0), cost=600, cost_note="missed appointment + re-delivery"),
+            dict(id="team", label="Pick up a second driver at the Mississauga terminal, on the way (team the trip)", detail="Drives straight through", eta=iso(e - 0.8), cost=380),
+            dict(id="relay", label="Relay at the Mississauga terminal: a rested driver takes over", detail="Adds a 30-min swap", eta=iso(e + 0.5), cost=290),
+            dict(id="appt", label="Ask now for a next-morning appointment", detail="Consignee receives from 06:00", eta=iso(e + 10.0), close=iso(e + 3.2 + 10), cost=0, needs="consignee agrees"),
+        ]
+    r = cand(lambda r: "ON" in J(r) and not xb(r) and not r.get("planned") and H(r["eta"]) > 3) or cand(lambda r: not r.get("planned") and H(r["eta"]) > 3)
+    if r:
+        e = H(r["eta"]); setwin(r, e + 1.1, 2.4, 4)
+        r["eta"] = iso(e + 1.1); r["pings"] = [dict(at=iso(t), eta=iso(e + x)) for t, x in zip([-3, -2, -1, 0], [0, 0.35, 0.7, 1.1])]
+        r["forecast"] = dict(type="traffic", text="Spare time falling about 22 min every hour (slow traffic on the 401 through Toronto); at this pace it runs out before delivery" if "ON" in J(r) and not xb(r) else "Spare time falling about 22 min every hour (slow traffic and roadwork on the route); at this pace it runs out before delivery",
+                             source="ELD positions: trend of the last 3 hourly ETAs", hits_at=iso(1.0), eta_if=iso(e + 1.1 + 2.9), act_by=iso(1.5), confidence=0.6)
+        r["options"] = [
+            dict(id="none", label="Do nothing", detail="If the slowdown continues", eta=iso(e + 1.1 + 2.9), cost=350, cost_note="late chargeback"),
+            dict(id="407", label="Take Hwy 407 ETR around the slowdown" if "ON" in J(r) and not xb(r) else "Reroute around the slowdown (dispatch-suggested detour)", detail="Toll on the truck's transponder" if "ON" in J(r) and not xb(r) else "+18 mi", eta=iso(e + 1.1 + 0.4), cost=96 if "ON" in J(r) and not xb(r) else 45),
+            dict(id="notify", label="Tell the customer now: ETA may slip about 1 h", detail="No change to the trip", eta=iso(e + 1.1 + 2.9), cost=0, cost_note="customer warned early"),
+        ]
+    # ---- fix options for the delays already showing
+    for r in seeded:
+        e, c = H(r["eta"]), H(r["sla"]["close"]); t = r["cause"]["type"]
+        if t == "border":
+            r["options"] = [dict(id="none", label="Do nothing", detail="Stay in line at St. Stephen", eta=iso(e), cost=0, cost_note="48 min of margin, wait still growing"),
+                            dict(id="reroute", label="Divert to the Houlton–Woodstock crossing (wait 20 min)", detail="+42 mi", eta=iso(e - 1.5), cost=96),
+                            dict(id="appt", label="Ask for a 2 h later appointment", detail="", eta=iso(e), close=iso(c + 2), cost=0, needs="consignee agrees")]
+        elif t == "weather":
+            r["options"] = [dict(id="none", label="Do nothing", detail="Arrive 36 min after the window closes", eta=iso(e), cost=350, cost_note="late chargeback; may be refused"),
+                            dict(id="appt", label="Move the appointment to the 12:00–14:00 slot", detail="Slot is open on the consignee's dock schedule", eta=iso(e), close=iso(c + 2), cost=0, needs="consignee agrees")]
+        elif t == "hours":
+            r["options"] = [dict(id="none", label="Do nothing", detail="Driver takes 10 h off 50 min short", eta=iso(e), cost=600, cost_note="missed appointment + re-delivery"),
+                            dict(id="relay", label="Relay at the Montreal terminal: a rested driver finishes the run", detail="Swap at 21:30", eta=iso(c - 3.5), cost=290),
+                            dict(id="appt", label="Ask for a 08:00–10:00 appointment instead", detail="", eta=iso(e), close=iso(e + 1.7), cost=0, needs="consignee agrees")]
+        elif t == "shipper":
+            r["options"] = [dict(id="none", label="Do nothing", detail="Load when the shipper is ready", eta=iso(e), cost=-150, cost_note="detention billed to the shipper"),
+                            dict(id="partial", label="Leave with 14 of 18 pallets now; T-209 brings the other 4 tomorrow", detail="Consignee gets most of it in the window", eta=iso(e - 1.6), cost=180)]
+        elif t == "temperature":
+            r["options"] = [dict(id="none", label="Keep going and watch it", detail="Unit may recover after a defrost cycle", eta=iso(e), cost=0, cost_note="risk: C$18,000 load claim if it reaches −2 °F"),
+                            dict(id="check", label="Stop at the Moncton terminal: mechanic checks the unit", detail="+45 min", eta=iso(e + 0.75), cost=60),
+                            dict(id="swap", label="Swap to the spare reefer at Moncton (pre-cooled to −10 °F)", detail="+1 h 20 min", eta=iso(e + 1.33), cost=220)]
     out = seeded + rows
     return dict(as_of=iso(0), source="ETA from ELD positions + hours of service, re-computed every hour; SLA windows from the TMS freight bills",
                 deliveries=out,
@@ -525,7 +603,7 @@ if __name__ == "__main__":
     dump("fleet.json", fleet); dump("loads.json", dict(loads=loads)); dump("routes.json", routes, compact=True)
     dump("freight_bills.json", dict(freight_bills=freight_bills, fsc=dict(program="FCF-FSC", pct=FSC_PCT, basis="% of linehaul, weekly NRCan diesel index")))
     dump("incidents.json", INCIDENT)
-    dump("deliveries.json", deliveries(fleet["on_schedule"]))
+    dump("deliveries.json", deliveries(fleet["on_schedule"], routes))
     print("trucks", len(fleet["trucks"]), "on schedule", len(fleet["on_schedule"]), "loads", len(loads),
           "freight bills", len(freight_bills), "routes", len(routes),
           "| linehauls", sum(1 for l in loads if l["kind"] == "linehaul"), "pickups", sum(1 for l in loads if l["kind"] == "customer"),
