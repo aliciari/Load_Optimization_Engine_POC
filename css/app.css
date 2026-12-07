@@ -562,3 +562,8 @@ details summary{cursor:pointer;color:var(--brand);font-size:12.5px;margin-top:6p
 .kpi-sub{gap:6px}
 .kpi-sub .dl{font-size:12px;padding:3px 9px}
 .kpi-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.mlogo{height:22px;width:auto;display:block;padding:6px 14px 6px 2px;border-right:1px solid var(--line);box-sizing:content-box}
+.brand .sub{white-space:nowrap}
+.top .view{white-space:nowrap}
+.brand{flex-shrink:0}
+.top .btn,.top .clock,.top #clock,.top .feeds,.top button{white-space:nowrap}

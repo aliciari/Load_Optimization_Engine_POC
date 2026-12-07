@@ -61,7 +61,7 @@ const fmtIn = (h) => {
 // ---------------------------------------------------------------- render
 function render() {
   const { ctx } = state;
-  $('#carrierName').textContent = `${ctx.carrier.name} · ${ctx.raw.meta.dataset.split('—')[1].trim()}`;
+  $('#carrierName').textContent = ctx.carrier.name;
   $('#clock').textContent = `${fmtT(0)} AT · demo clock`;
   $('#feedCount').textContent = `${ctx.raw.meta.sources.length} data feeds`;
   renderFleet(); renderView();
