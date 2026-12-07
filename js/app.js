@@ -989,7 +989,7 @@ function renderDashboard() {
   $('#viewDashboard').innerHTML = `
     <div class="kpis">
       <div class="kpi ${urgent ? 'alert' : ''}"><span>Act now</span><b>${urgent}</b></div>
-      <div class="kpi click ${sc.late ? 'alert' : ''}" id="kpiSla" title="Open the delivery / SLA view"><span>Deliveries on time</span><b>${sc.ok + sc.arrived}<small>/${sc.road}</small></b><em class="kpi-sub">${sc.late ? `<i class="dl late">${sc.late} late</i>` : ''}${sc.risk ? `<i class="dl risk">${sc.risk} at risk</i>` : ''}</em></div>
+      <div class="kpi click ${sc.late ? 'alert' : ''}" id="kpiSla" title="Open the delivery / SLA view"><span>Deliveries on time</span><div class="kpi-row"><b>${sc.ok + sc.arrived}<small>/${sc.road}</small></b><em class="kpi-sub">${sc.late ? `<i class="dl late">${sc.late} late</i>` : ''}${sc.risk ? `<i class="dl risk">${sc.risk} at risk</i>` : ''}</em></div></div>
       <div class="kpi"><span>Empty miles at risk</span><b>${num(emptyMi)}</b></div>
       <div class="kpi"><span>Profit at stake</span><b>+${money(atStake)}</b></div>
     </div>

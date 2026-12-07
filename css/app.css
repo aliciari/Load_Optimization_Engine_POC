@@ -552,3 +552,13 @@ details summary{cursor:pointer;color:var(--brand);font-size:12.5px;margin-top:6p
 
 .sflag{align-self:flex-start;width:fit-content;cursor:pointer;margin-left:4px;font-size:10px!important;padding:1px 6px!important}
 .slarow .s-state{align-items:flex-start}
+
+/* KPI cards: taller, label on top, big number below (demo visibility) */
+.kpi{flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px;padding:16px 18px 14px;min-height:104px;border-top:4px solid var(--brand)}
+.kpi span{font-size:12px}
+.kpi b{font-size:34px;line-height:1.05}
+.kpi b small{font-size:15px}
+.kpi.alert{border-top-color:#dc2626}
+.kpi-sub{gap:6px}
+.kpi-sub .dl{font-size:12px;padding:3px 9px}
+.kpi-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
