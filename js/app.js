@@ -83,7 +83,7 @@ function go(view, opts = {}) {
   if (opts.inc) state.incId = opts.inc;
   state.view = view; renderFleet(); renderView();
 }
-document.querySelectorAll('.view').forEach((b) => b.onclick = () => go(b.dataset.v));
+document.querySelectorAll('.view').forEach((b) => b.onclick = () => { if (b.dataset.v === 'sla') { state.slaFilter = 'attn'; state.slaOpts = null; } go(b.dataset.v); });
 
 function bestOf(tid) { const r = state.res[tid]; return r.top[0]; }
 
@@ -1135,7 +1135,8 @@ function optionsPanel(d) {
 function renderSla() {
   const ctx = state.ctx, all = buildSla(), c = slaCounts(), wk = (ctx.raw.deliveries || {}).last_7_days;
   state.slaFilter ||= 'attn';
-  const F = { attn: ['Needs attention', (d) => ['late', 'risk', 'warn'].includes(d.state) || (d.handled && d.state !== 'arrived')], warn: ['Early warnings', (d) => d.state === 'warn'], road: ['On the road', (d) => d.state !== 'arrived'], all: ['All', () => true] };
+  const F = { attn: ['Needs attention', (d) => ['late', 'risk', 'warn'].includes(d.state) || (d.handled && d.state !== 'arrived')], late: ['Late', (d) => d.state === 'late'], risk: ['At risk', (d) => d.state === 'risk'],
+    warn: ['Early warnings', (d) => d.state === 'warn'], ok: ['On time', (d) => d.state === 'ok' || d.state === 'arrived'], all: ['All', () => true] };
   const rows = all.filter(F[state.slaFilter][1]);
   const pct = wk ? (wk.on_time / wk.delivered) * 100 : null;
   let bi = 0; const fns = {};
@@ -1165,10 +1166,10 @@ function renderSla() {
   };
   $('#viewSla').innerHTML = `
     <div class="kpis">
-      <div class="kpi ${c.late ? 'alert' : ''}"><span>Late</span><b>${c.late}</b></div>
-      <div class="kpi"><span>At risk</span><b class="${c.risk ? 'warn-t' : ''}">${c.risk}</b></div>
-      <div class="kpi warnk click" id="kpiWarn"><span>Early warnings</span><b class="${c.warn ? 'warn-p' : ''}">${c.warn}<small> delays coming</small></b></div>
-      <div class="kpi"><span>On time</span><b>${c.ok + c.arrived}<small>/${c.road} · ${pct ? pct.toFixed(1) + '% last 7 days' : ''}</small></b></div>
+      <div class="kpi click ${c.late ? 'alert' : ''} ${state.slaFilter === 'late' ? 'on' : ''}" data-kf="late"><span>Late</span><b>${c.late}</b></div>
+      <div class="kpi click ${state.slaFilter === 'risk' ? 'on' : ''}" data-kf="risk"><span>At risk</span><b class="${c.risk ? 'warn-t' : ''}">${c.risk}</b></div>
+      <div class="kpi warnk click ${state.slaFilter === 'warn' ? 'on' : ''}" data-kf="warn"><span>Early warnings</span><b class="${c.warn ? 'warn-p' : ''}">${c.warn}<small> delays coming</small></b></div>
+      <div class="kpi click ${state.slaFilter === 'ok' ? 'on' : ''}" data-kf="ok"><span>On time</span><b>${c.ok + c.arrived}<small>/${c.road} · ${pct ? pct.toFixed(1) + '% last 7 days' : ''}</small></b></div>
     </div>
     <div class="sla-grid">
       <div class="card"><div class="card-h"><h3>Deliveries vs. customer windows</h3>
@@ -1190,10 +1191,10 @@ function renderSla() {
       </div>
     </div>`;
   document.querySelectorAll('#viewSla [data-s]').forEach((b) => b.onclick = () => fns[b.dataset.s]());
-  document.querySelectorAll('#viewSla [data-f]').forEach((b) => b.onclick = () => { state.slaFilter = b.dataset.f; renderSla(); });
+  document.querySelectorAll('#viewSla [data-f]').forEach((b) => b.onclick = () => { state.slaFilter = b.dataset.f; state.slaOpts = null; renderSla(); });
   document.querySelectorAll('#viewSla [data-pick]').forEach((b) => b.onclick = () => { const [fb, id] = b.dataset.pick.split('|'); slaPick(all.find((x) => x.fb === fb), id); });
   document.querySelectorAll('#viewSla [data-undo]').forEach((b) => b.onclick = () => { delete state.saved.sla[b.dataset.undo]; persist(); renderFleet(); renderSla(); });
-  $('#kpiWarn').onclick = () => { state.slaFilter = 'warn'; renderSla(); };
+  document.querySelectorAll('#viewSla [data-kf]').forEach((k) => k.onclick = () => { state.slaFilter = state.slaFilter === k.dataset.kf ? 'attn' : k.dataset.kf; state.slaOpts = null; renderSla(); });
   if (state.slaOpen) { const el = document.getElementById(`sla-${state.slaOpen}`); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 50); state.slaOpen = null; }
 }
 function slaPick(d, id) {

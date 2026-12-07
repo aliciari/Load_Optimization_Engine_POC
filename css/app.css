@@ -595,3 +595,6 @@ details summary{cursor:pointer;color:var(--brand);font-size:12.5px;margin-top:6p
 .otable .rec{font-style:normal;font-size:10px;font-weight:700;background:var(--good);color:#fff;padding:1px 6px;border-radius:4px;margin-left:4px}
 .otable .pos{color:var(--good);font-weight:600}
 .kpi.warnk{border-top-color:#7c3aed}
+.kpi.click.on{outline:2px solid #0e5e6f;outline-offset:-1px;background:#f2f9fb}
+.kpi.click{transition:background .15s}
+.ftabs{flex-wrap:wrap}
