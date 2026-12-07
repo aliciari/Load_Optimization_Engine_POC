@@ -62,7 +62,7 @@ const fmtIn = (h) => {
 function render() {
   const { ctx } = state;
   $('#carrierName').textContent = ctx.carrier.name;
-  $('#clock').textContent = `${fmtT(0)} AT · demo clock`;
+  $('#clock').textContent = `🕖 ${fmtT(0)} AT`; $('#clock').title = 'Demo clock — the demo is frozen at Monday 07:00 Atlantic time';
   $('#feedCount').textContent = `${ctx.raw.meta.sources.length} data feeds`;
   renderFleet(); renderView();
 }

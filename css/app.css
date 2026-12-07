@@ -567,3 +567,11 @@ details summary{cursor:pointer;color:var(--brand);font-size:12.5px;margin-top:6p
 .top .view{white-space:nowrap}
 .brand{flex-shrink:0}
 .top .btn,.top .clock,.top #clock,.top .feeds,.top button{white-space:nowrap}
+
+/* Main menu as tabs: taller, the active one marked by a coloured bar and tint */
+.top{min-height:62px;padding-top:0;padding-bottom:0}
+.views{align-self:stretch;background:none;padding:0;margin:0 0 0 10px;gap:2px;border-radius:0}
+.view{display:flex;align-items:center;gap:6px;height:100%;padding:0 16px;border-radius:0;border:none;border-bottom:3px solid transparent;border-top:3px solid transparent;font-size:14.5px;font-weight:600;color:#5b6472;background:none;box-shadow:none}
+.view:hover{background:#f3f6f8;color:var(--ink)}
+.view.on{background:#e8f3f6;color:#0e5e6f;border-bottom-color:#0e5e6f;font-weight:700;box-shadow:none}
+.view .badge{margin-left:2px}
